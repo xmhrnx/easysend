@@ -1,0 +1,63 @@
+name: memdiag
+on:
+  push:
+    branches: [diag/windows-memory]
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build
+        shell: bash
+        run: |
+          cp diag/memdiag.go.txt memdiag.go
+          go build -o easysend.exe .
+      - name: Run idle and sample
+        shell: pwsh
+        run: |
+          $env:GIODE_MCP = "1"
+          $env:MEMDIAG_LOG = "$PWD\go-mem.log"
+          $env:GODEBUG = "gctrace=1"
+          $env:EASYSEND_PROFILE = "diag"
+          $p = Start-Process -FilePath .\easysend.exe -PassThru -RedirectStandardError gctrace.log -RedirectStandardOutput out.log
+          Start-Sleep 10
+          python diag/mcp.py frame_stats | Out-File frames-start.txt
+          "phase,secs,workingSetMB,privateMB,handles,threads" | Out-File proc.csv
+          function Sample($phase, $n) {
+            for ($i = 0; $i -lt $n; $i++) {
+              $q = Get-Process -Id $p.Id
+              "$phase,$($i*10),$([math]::Round($q.WorkingSet64/1MB)),$([math]::Round($q.PrivateMemorySize64/1MB)),$($q.HandleCount),$($q.Threads.Count)" | Out-File -Append proc.csv
+              Start-Sleep 10
+            }
+          }
+          Sample "send-radar" 30
+          python diag/mcp.py frame_stats | Out-File frames-send.txt
+          python diag/mcp.py ui_snapshot '{\"query\":\"Settings\",\"kind\":\"button\"}' | Out-File snap.txt
+          $id = (Select-String -Path snap.txt -Pattern '"id": "([^"]+)"').Matches[0].Groups[1].Value
+          python diag/mcp.py ui_click "{\`"id\`":\`"$id\`"}"
+          Sample "settings-static" 18
+          python diag/mcp.py frame_stats | Out-File frames-settings.txt
+          python diag/mcp.py window '{\"action\":\"minimize\"}' | Out-File minimize.txt
+          Sample "minimized" 12
+          Invoke-WebRequest http://127.0.0.1:6060/debug/pprof/heap -OutFile heap.pprof
+          Invoke-WebRequest "http://127.0.0.1:6060/debug/pprof/goroutine?debug=1" -OutFile goroutines.txt
+          Stop-Process -Id $p.Id
+          Get-Content proc.csv
+          Get-Content go-mem.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memdiag
+          path: |
+            proc.csv
+            go-mem.log
+            gctrace.log
+            frames-*.txt
+            minimize.txt
+            heap.pprof
+            goroutines.txt
+            easysend.exe

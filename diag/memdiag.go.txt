@@ -1,0 +1,27 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	_ "net/http/pprof"
+	"os"
+	"runtime"
+	"time"
+)
+
+// Diagnostic only: logs Go memory every 10 s and serves pprof.
+func init() {
+	go http.ListenAndServe("127.0.0.1:6060", nil)
+	go func() {
+		f, _ := os.Create(os.Getenv("MEMDIAG_LOG"))
+		var m runtime.MemStats
+		start := time.Now()
+		for {
+			runtime.ReadMemStats(&m)
+			fmt.Fprintf(f, "%4.0fs heapAlloc=%dMB heapSys=%dMB heapReleased=%dMB stackSys=%dMB sys=%dMB numGC=%d goroutines=%d totalAlloc=%dMB\n",
+				time.Since(start).Seconds(), m.HeapAlloc>>20, m.HeapSys>>20, m.HeapReleased>>20, m.StackSys>>20, m.Sys>>20, m.NumGC, runtime.NumGoroutine(), m.TotalAlloc>>20)
+			f.Sync()
+			time.Sleep(10 * time.Second)
+		}
+	}()
+}
