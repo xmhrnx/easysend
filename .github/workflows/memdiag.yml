@@ -5,59 +5,57 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build
+      - name: Build current and radar-fixed
         shell: bash
         run: |
           cp diag/memdiag.go.txt memdiag.go
-          go build -o easysend.exe .
-      - name: Run idle and sample
+          go build -o current.exe .
+          cp diag/radar_fixed.go.txt ui/radar.go
+          go build -o fixed.exe .
+          echo '{"query":"Settings","kind":"button"}' > q-settings.json
+          echo '{"action":"minimize"}' > q-min.json
+      - name: Measure
         shell: pwsh
         run: |
-          $env:GIODE_MCP = "1"
-          $env:MEMDIAG_LOG = "$PWD\go-mem.log"
-          $env:GODEBUG = "gctrace=1"
-          $env:EASYSEND_PROFILE = "diag"
-          $p = Start-Process -FilePath .\easysend.exe -PassThru -RedirectStandardError gctrace.log -RedirectStandardOutput out.log
-          Start-Sleep 10
-          python diag/mcp.py frame_stats | Out-File frames-start.txt
-          "phase,secs,workingSetMB,privateMB,handles,threads" | Out-File proc.csv
-          function Sample($phase, $n) {
-            for ($i = 0; $i -lt $n; $i++) {
-              $q = Get-Process -Id $p.Id
-              "$phase,$($i*10),$([math]::Round($q.WorkingSet64/1MB)),$([math]::Round($q.PrivateMemorySize64/1MB)),$($q.HandleCount),$($q.Threads.Count)" | Out-File -Append proc.csv
-              Start-Sleep 10
-            }
+          function Mcp($tool, $argsFile) {
+            $a = "{}"; if ($argsFile) { $a = Get-Content $argsFile -Raw }
+            $body = @{ jsonrpc = "2.0"; id = 1; method = "tools/call"; params = @{ name = $tool; arguments = ($a | ConvertFrom-Json) } } | ConvertTo-Json -Depth 6
+            $r = Invoke-WebRequest -Uri http://127.0.0.1:7600/mcp -Method Post -Body $body -ContentType "application/json" -Headers @{ Accept = "application/json, text/event-stream" }
+            $t = $r.Content; if ($t -match "data:(.*)") { $t = $Matches[1] }
+            return ($t | ConvertFrom-Json).result.content[0].text
           }
-          Sample "send-radar" 30
-          python diag/mcp.py frame_stats | Out-File frames-send.txt
-          python diag/mcp.py ui_snapshot '{\"query\":\"Settings\",\"kind\":\"button\"}' | Out-File snap.txt
-          $id = (Select-String -Path snap.txt -Pattern '"id": "([^"]+)"').Matches[0].Groups[1].Value
-          python diag/mcp.py ui_click "{\`"id\`":\`"$id\`"}"
-          Sample "settings-static" 18
-          python diag/mcp.py frame_stats | Out-File frames-settings.txt
-          python diag/mcp.py window '{\"action\":\"minimize\"}' | Out-File minimize.txt
-          Sample "minimized" 12
-          Invoke-WebRequest http://127.0.0.1:6060/debug/pprof/heap -OutFile heap.pprof
-          Invoke-WebRequest "http://127.0.0.1:6060/debug/pprof/goroutine?debug=1" -OutFile goroutines.txt
-          Stop-Process -Id $p.Id
-          Get-Content proc.csv
-          Get-Content go-mem.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: memdiag
-          path: |
-            proc.csv
-            go-mem.log
-            gctrace.log
-            frames-*.txt
-            minimize.txt
-            heap.pprof
-            goroutines.txt
-            easysend.exe
+          foreach ($bin in @("current", "fixed")) {
+            $env:GIODE_MCP = "1"
+            $env:MEMDIAG_LOG = "$PWD\$bin-go.log"
+            $env:EASYSEND_PROFILE = $bin
+            $p = Start-Process -FilePath ".\$bin.exe" -PassThru
+            Start-Sleep 10
+            Write-Host "===== $bin"
+            function Sample($phase, $n) {
+              for ($i = 0; $i -lt $n; $i++) {
+                $q = Get-Process -Id $p.Id
+                Write-Host ("{0} {1} {2,4}s workingSet={3}MB private={4}MB handles={5} threads={6}" -f $bin, $phase, ($i*15), [math]::Round($q.WorkingSet64/1MB), [math]::Round($q.PrivateMemorySize64/1MB), $q.HandleCount, $q.Threads.Count)
+                Start-Sleep 15
+              }
+            }
+            Sample "send-radar" 16
+            $fs = Mcp "frame_stats" $null; Write-Host "$bin frame_stats send: $(($fs | ConvertFrom-Json).fps) fps"
+            $snap = Mcp "ui_snapshot" "q-settings.json"
+            $id = ($snap | ConvertFrom-Json).nodes[0].id
+            Write-Host (Mcp "ui_click" $null) -NoNewline; Write-Host ""
+            '{"id":"' + $id + '"}' | Out-File -Encoding ascii q-click.json
+            Write-Host (Mcp "ui_click" "q-click.json")
+            Sample "settings-static" 8
+            $fs = Mcp "frame_stats" $null; Write-Host "$bin frame_stats settings: $(($fs | ConvertFrom-Json).fps) fps"
+            Write-Host (Mcp "window" "q-min.json")
+            Sample "minimized" 8
+            Get-Content "$bin-go.log" | ForEach-Object { Write-Host "$bin go: $_" }
+            Stop-Process -Id $p.Id
+            Start-Sleep 3
+          }
