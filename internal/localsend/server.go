@@ -10,6 +10,9 @@ import (
 
 const sessionIdle = 2 * time.Minute
 
+// maxSessions is how many incoming transfers can run at once.
+const maxSessions = 16
+
 func (n *Node) handlePrepare(w http.ResponseWriter, r *http.Request) {
 	if pin := n.pin(); pin != "" && r.URL.Query().Get("pin") != pin {
 		http.Error(w, "PIN required", http.StatusUnauthorized)
@@ -32,19 +35,24 @@ func (n *Node) handlePrepare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Several transfers at once - another file from the same sender, or
+	// files from someone else - each its own session, where LocalSend
+	// turns away all but one. Abandoned ones make room.
 	n.mu.Lock()
-	if s := n.session; s != nil {
-		if time.Since(s.last) < sessionIdle && s.ctx.Err() == nil {
-			n.mu.Unlock()
-			http.Error(w, "blocked by another session", http.StatusConflict)
-			return
+	for id, s := range n.sessions {
+		if time.Since(s.last) >= sessionIdle || s.ctx.Err() != nil {
+			s.cancel()
+			delete(n.sessions, id)
 		}
-		s.cancel()
-		n.session = nil
+	}
+	if len(n.sessions) >= maxSessions {
+		n.mu.Unlock()
+		http.Error(w, "blocked by other sessions", http.StatusConflict)
+		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &session{id: newToken(), sender: sender.Fingerprint, tokens: map[string]string{}, pending: map[string]bool{}, ctx: ctx, cancel: cancel, last: time.Now()}
-	n.session = s
+	n.sessions[s.id] = s
 	n.mu.Unlock()
 
 	files := make([]FileMeta, 0, len(req.Files))

@@ -2,9 +2,9 @@ package engine
 
 import (
 	"context"
-	"easysend/internal/foldersync"
 	"sync"
 
+	"easysend/internal/foldersync"
 	"easysend/internal/localsend"
 	"easysend/internal/natmap"
 	"easysend/internal/settings"
@@ -45,6 +45,9 @@ type Engine struct {
 	node *localsend.Node
 	web  *webshare.Server
 	sync *foldersync.Manager
+	// saveMu makes choosing a received file's name and creating it one
+	// step, across transfers arriving at once.
+	saveMu sync.Mutex
 
 	mu       sync.Mutex
 	requests []*Request

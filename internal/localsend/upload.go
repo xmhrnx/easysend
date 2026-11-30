@@ -16,8 +16,8 @@ func (n *Node) handleUpload(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	sid, fid, tok := q.Get("sessionId"), q.Get("fileId"), q.Get("token")
 	n.mu.Lock()
-	s := n.session
-	if s == nil || s.id != sid || s.sink == nil {
+	s := n.sessions[sid]
+	if s == nil || s.sink == nil {
 		n.mu.Unlock()
 		http.Error(w, "no session", http.StatusForbidden)
 		return
@@ -76,27 +76,31 @@ func (n *Node) handleCancel(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// cancelSession stops session id (any session when id is "").
+// cancelSession stops session id (every session when id is "", as
+// senders without session IDs ask).
 func (n *Node) cancelSession(id string, err error) {
 	n.mu.Lock()
-	s := n.session
-	if s == nil || (id != "" && s.id != id) {
-		n.mu.Unlock()
-		return
+	var stop []*session
+	for sid, s := range n.sessions {
+		if id == "" || sid == id {
+			stop = append(stop, s)
+			delete(n.sessions, sid)
+		}
 	}
-	n.session = nil
 	n.mu.Unlock()
-	s.cancel()
-	if s.sink != nil {
-		s.sink.Close(err)
+	for _, s := range stop {
+		s.cancel()
+		if s.sink != nil {
+			s.sink.Close(err)
+		}
 	}
 }
 
 func (n *Node) endSession(id string) {
 	n.mu.Lock()
-	if n.session != nil && n.session.id == id {
-		n.session.cancel()
-		n.session = nil
+	if s := n.sessions[id]; s != nil {
+		s.cancel()
+		delete(n.sessions, id)
 	}
 	n.mu.Unlock()
 }

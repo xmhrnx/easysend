@@ -57,14 +57,16 @@ type Node struct {
 
 	mu      sync.Mutex
 	devices map[string]*Device
-	session *session
+	// sessions are the incoming transfers, by ID: several at once, from
+	// one sender or several.
+	sessions map[string]*session
 
 	disc *discovery
 }
 
 // Start listens and begins discovery.
 func Start(cfg Config) (*Node, error) {
-	n := &Node{cfg: cfg, devices: map[string]*Device{}, protocol: "http"}
+	n := &Node{cfg: cfg, devices: map[string]*Device{}, sessions: map[string]*session{}, protocol: "http"}
 	if cfg.Cert != nil {
 		n.protocol = "https"
 	}

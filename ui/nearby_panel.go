@@ -65,5 +65,9 @@ func (u *UI) sendTo(p engine.Peer) {
 	items := append([]item.Item(nil), u.items...)
 	id := u.eng.SendNearby(p.Device, items, "")
 	u.pin.watch(id, p, items)
-	u.toast(giode.ToastInfo, "Waiting for "+p.Alias+" to accept…")
+	what := ""
+	if u.groupCount() > 1 {
+		what = groupName(u.group) + ": "
+	}
+	u.toast(giode.ToastInfo, what+"Waiting for "+p.Alias+" to accept…")
 }

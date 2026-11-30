@@ -55,7 +55,13 @@ func (u *UI) removeItem(id string) {
 	})
 }
 
-func (u *UI) clearItems() { giode.AfterLayout(func() { u.items = nil }) }
+// clearItems empties the active group; with other groups, it goes.
+func (u *UI) clearItems() {
+	giode.AfterLayout(func() {
+		u.items = nil
+		u.dropEmptyGroups()
+	})
+}
 
 // sent takes items that were delivered off the send list, unless the
 // user keeps the list (Settings → Sending). Items added since stay.
@@ -67,14 +73,21 @@ func (u *UI) sent(items []item.Item) {
 	for _, it := range items {
 		done[it.ID] = true
 	}
+	// From whichever group they're in now: the user may have moved on
+	// to another group while they went.
 	giode.AfterLayout(func() {
-		kept := u.items[:0]
-		for _, it := range u.items {
-			if !done[it.ID] {
-				kept = append(kept, it)
+		u.saveGroup()
+		for g, items := range u.groups {
+			var kept []item.Item
+			for _, it := range items {
+				if !done[it.ID] {
+					kept = append(kept, it)
+				}
 			}
+			u.groups[g] = kept
 		}
-		u.items = kept
+		u.items = u.groups[u.group]
+		u.dropEmptyGroups()
 	})
 }
 

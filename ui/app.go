@@ -35,8 +35,11 @@ type UI struct {
 	logo image.Image
 
 	current screen
-	// items is what the user picked to send.
-	items []item.Item
+	// items is what the user picked to send: the active group of the
+	// send list (see send_groups.go).
+	items  []item.Item
+	groups [][]item.Item
+	group  int
 
 	frame     *windowFrame // nil on phones
 	sidebar   *sidebar
