@@ -8,6 +8,8 @@ import (
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/components/kit"
 	prop "github.com/xmhrnx/giode/styles/properties"
+
+	"easysend/ui/platform"
 )
 
 const (
@@ -32,7 +34,13 @@ var radarShades = func() [radarSteps + 1]string {
 
 // radar draws rings expanding from an orb: the "looking for devices" and
 // "ready to receive" animation. It sits on a card (theme.surface).
-func radar(size int, iconName string) giode.Element {
+//
+// On desktops it moves only while the window has focus: an app left open
+// behind other windows draws nothing, where it redrew the whole window at
+// the display's rate (180 Hz on some) all day. Focus coming back redraws
+// the window, which starts it again.
+func (u *UI) radar(size int, iconName string) giode.Element {
+	animate := !platform.IsDesktop || u.app.Focused()
 	rings := giode.Canvas(giode.Styles{Width: prop.Width(size), Height: prop.Height(size)}, func(p *giode.Painter) {
 		c := p.Width() / 2
 		const stroke = 2
@@ -61,7 +69,9 @@ func radar(size int, iconName string) giode.Element {
 		}
 		// 30 frames a second is smooth for rings this slow; the display's
 		// full rate (up to 144 Hz) redrew the whole window for nothing.
-		kit.RequestFrameAt(p.Context(), now.Add(radarFrame))
+		if animate {
+			kit.RequestFrameAt(p.Context(), now.Add(radarFrame))
+		}
 	})
 	orbSize := size * 30 / 100
 	inset := (size - orbSize) / 2
