@@ -4,58 +4,47 @@ on:
     branches: [diag/windows-memory]
 jobs:
   windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, claude/vigilant-euler-6fmu6a]
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: diagtools
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          path: app
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-      - name: Build current and radar-fixed
+          go-version-file: app/go.mod
+      - name: Build
         shell: bash
         run: |
-          cp diag/memdiag.go.txt memdiag.go
-          go build -o current.exe .
-          cp diag/radar_fixed.go.txt ui/radar.go
-          go build -o fixed.exe .
-          echo '{"query":"Settings","kind":"button"}' > q-settings.json
-          echo '{"action":"minimize"}' > q-min.json
-      - name: Measure
+          cp diagtools/diag/memdiag.go.txt app/memdiag.go
+          cd app && go build -ldflags "-H=windowsgui" -o ../easysend.exe .
+      - name: Measure 20 minutes idle
         shell: pwsh
         run: |
-          function Mcp($tool, $argsFile) {
-            $a = "{}"; if ($argsFile) { $a = Get-Content $argsFile -Raw }
-            $body = @{ jsonrpc = "2.0"; id = 1; method = "tools/call"; params = @{ name = $tool; arguments = ($a | ConvertFrom-Json) } } | ConvertTo-Json -Depth 6
-            $r = Invoke-WebRequest -Uri http://127.0.0.1:7600/mcp -Method Post -Body $body -ContentType "application/json" -Headers @{ Accept = "application/json, text/event-stream" }
-            $t = $r.Content; if ($t -match "data:(.*)") { $t = $Matches[1] }
-            return ($t | ConvertFrom-Json).result.content[0].text
-          }
-          foreach ($bin in @("current", "fixed")) {
-            $env:GIODE_MCP = "1"
-            $env:MEMDIAG_LOG = "$PWD\$bin-go.log"
-            $env:EASYSEND_PROFILE = $bin
-            $p = Start-Process -FilePath ".\$bin.exe" -PassThru
-            Start-Sleep 10
-            Write-Host "===== $bin"
-            function Sample($phase, $n) {
-              for ($i = 0; $i -lt $n; $i++) {
-                $q = Get-Process -Id $p.Id
-                Write-Host ("{0} {1} {2,4}s workingSet={3}MB private={4}MB handles={5} threads={6}" -f $bin, $phase, ($i*15), [math]::Round($q.WorkingSet64/1MB), [math]::Round($q.PrivateMemorySize64/1MB), $q.HandleCount, $q.Threads.Count)
-                Start-Sleep 15
-              }
+          $env:MEMDIAG_LOG = "$PWD\go.log"
+          $p = Start-Process -FilePath .\easysend.exe -PassThru
+          Start-Sleep 15
+          function Sample($phase, $minutes) {
+            for ($i = 0; $i -lt $minutes; $i++) {
+              $q = Get-Process -Id $p.Id
+              $go = (Get-Content go.log -Tail 1)
+              Write-Host ("{0,-10} min {1,2}: private={2}MB workingSet={3}MB handles={4} | {5}" -f $phase, $i, [math]::Round($q.PrivateMemorySize64/1MB), [math]::Round($q.WorkingSet64/1MB), $q.HandleCount, $go)
+              Start-Sleep 60
             }
-            Sample "send-radar" 16
-            $fs = Mcp "frame_stats" $null; Write-Host "$bin frame_stats send: $(($fs | ConvertFrom-Json).fps) fps"
-            $snap = Mcp "ui_snapshot" "q-settings.json"
-            $id = ($snap | ConvertFrom-Json).nodes[0].id
-            Write-Host (Mcp "ui_click" $null) -NoNewline; Write-Host ""
-            '{"id":"' + $id + '"}' | Out-File -Encoding ascii q-click.json
-            Write-Host (Mcp "ui_click" "q-click.json")
-            Sample "settings-static" 8
-            $fs = Mcp "frame_stats" $null; Write-Host "$bin frame_stats settings: $(($fs | ConvertFrom-Json).fps) fps"
-            Write-Host (Mcp "window" "q-min.json")
-            Sample "minimized" 8
-            Get-Content "$bin-go.log" | ForEach-Object { Write-Host "$bin go: $_" }
-            Stop-Process -Id $p.Id
-            Start-Sleep 3
           }
+          Sample "front" 3
+          $n = Start-Process notepad -PassThru
+          Start-Sleep 3
+          Sample "behind" 12
+          Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c);'
+          [W.U]::ShowWindow($p.MainWindowHandle, 6) | Out-Null
+          Sample "minimized" 5
+          Stop-Process -Id $p.Id
