@@ -38,7 +38,8 @@ func (n *nearbyPanel) Layout(gtx layout.Context) layout.Dimensions {
 			head,
 			n.u.radar(compactOr(150, 200), "wifi"),
 			giode.Text("Looking for devices on your network…", stStrong),
-			giode.Text("Open EasySend or LocalSend on the other device and join the same Wi-Fi.", giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}),
+			giode.Text("Open EasySend or LocalSend on the other device and connect both to the same Wi-Fi.", giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}),
+			giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Top: 10}}, n.u.vpnNote()),
 		).Layout(gtx)
 	}
 	cards := make([]giode.Element, len(peers))

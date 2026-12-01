@@ -44,3 +44,16 @@ func TestScanRange(t *testing.T) {
 		t.Errorf("bounds %v .. %v", h[0], h[len(h)-1])
 	}
 }
+
+func TestVPNNames(t *testing.T) {
+	for _, n := range []string{"utun4", "wg0", "NordLynx", "ProtonVPN", "tailscale0", "tun0", "Mullvad"} {
+		if !isVPNName(n) {
+			t.Errorf("%s not seen as a VPN", n)
+		}
+	}
+	for _, n := range []string{"en0", "Wi-Fi", "Ethernet", "wlan0", "eth0"} {
+		if isVPNName(n) {
+			t.Errorf("%s seen as a VPN", n)
+		}
+	}
+}
