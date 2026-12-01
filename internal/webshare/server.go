@@ -27,10 +27,6 @@ func Start(cfg Config) (*Server, error) {
 	return s, nil
 }
 
-// Handler is the browser pages, for serving them another way (through
-// the relay).
-func (s *Server) Handler() http.Handler { return s.srv.Handler }
-
 // listen opens the listener on port (any free port when it's taken) and
 // serves on it.
 func (s *Server) listen(port int) error {

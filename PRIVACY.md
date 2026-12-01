@@ -52,16 +52,17 @@ if you set one) can open it and download what you shared, until you stop sharing
 link expires. These pages use plain HTTP, so on a shared network others could observe
 the transfer: use a PIN and an expiry for anything sensitive, or an internet code.
 
-A link set to **Anywhere** works from other networks through EasySend's relay, a
-Cloudflare Worker run by the developer (`easysend-relay.zahiroddinimehran.workers.dev`).
-While you have a link, your device keeps a connection to the relay. When someone opens
-the link, the relay passes their request to your device, and your device streams the page
-or file back through the relay to them as it goes. Nothing is stored on the relay: files
-pass through its memory in transit and are gone once delivered. Cloudflare, which runs the
-relay, sees the connections (addresses, timing, sizes) and, as with any HTTPS service it
-hosts, could technically read what passes through. The relay keeps a random ID for your
-device and a hash of its secret, nothing else. Only your share pages and files are
-reachable through it, never anything else on your device.
+A link set to **Anywhere** works from other networks. While you have a link, your device
+keeps a connection to EasySend's relay, a Cloudflare Worker run by the developer
+(`easysend-relay.zahiroddinimehran.workers.dev`). When someone opens the link, the relay
+gives their browser the download page and passes a few messages between the browser and
+your device so the two can connect directly (WebRTC). The files then go straight from
+your device to their browser, encrypted; they never pass through the relay or Cloudflare.
+To find a direct route, both sides ask public STUN servers (Cloudflare's and Google's)
+for their own public address. The relay keeps a random ID for your device and a hash of
+its secret, nothing else. Cloudflare sees that a browser opened the link and the
+connection messages (network addresses), not the files. Only your shared files can be
+requested over the connection, never anything else on your device.
 
 When "Receive from a browser" is on, anyone with its link can upload files and text to
 your device.

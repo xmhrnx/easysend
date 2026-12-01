@@ -35,7 +35,7 @@ func (e *Engine) relayOn() {
 		s = e.Settings.Get()
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	e.relay = relay.New(relay.Config{Base: relayAddress(), Device: s.RelayID, Secret: s.RelaySecret, Handler: e.web.Handler(), OnChange: e.changed})
+	e.relay = relay.New(relay.Config{Base: relayAddress(), Device: s.RelayID, Secret: s.RelaySecret, Shares: e.web, OnChange: e.changed})
 	e.stopRelay = cancel
 	go e.relay.Run(ctx)
 }
@@ -51,16 +51,16 @@ func (e *Engine) relayOff() {
 	}
 }
 
-// relayURL is the relay's address for path of the browser pages, once
-// connected.
-func (e *Engine) relayURL(path string) (string, bool) {
+// relayURL is the page a browser anywhere opens for a link's token, once
+// this device can be reached through the relay.
+func (e *Engine) relayURL(token string) (string, bool) {
 	e.mu.Lock()
 	r := e.relay
 	e.mu.Unlock()
 	if r == nil || !r.Up() {
 		return "", false
 	}
-	return r.URL(path), true
+	return r.URL(token), true
 }
 
 func randHex(n int) string {

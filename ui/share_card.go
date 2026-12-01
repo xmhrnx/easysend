@@ -47,7 +47,7 @@ func (c *shareCard) url() string {
 // how says in a sentence how the chosen link works.
 func (c *shareCard) how() string {
 	if c.anywhere() {
-		return "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done."
+		return "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections."
 	}
 	return "For people on the same Wi-Fi as you. The fastest way."
 }
