@@ -386,7 +386,7 @@
  "Waiting for an answer…": "Menunggu jawaban…",
  "Waiting to sync": "Menunggu sinkronisasi",
  "Where should “{folder}” be kept?": "Di mana “{folder}” disimpan?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Berfungsi dari jaringan apa pun. File dikirim langsung dari perangkat ini ke perangkat mereka, melalui relay EasySend tanpa disimpan. Biarkan EasySend terbuka sampai mereka selesai.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Berfungsi dari jaringan mana pun. File langsung dikirim dari perangkat ini ke perangkat mereka; relai EasySend hanya membantu keduanya saling menemukan. Biarkan EasySend tetap terbuka sampai mereka selesai. Beberapa jaringan tidak mengizinkan koneksi langsung.",
  "downloaded_times": {
   "other": "diunduh {count} kali"
  },

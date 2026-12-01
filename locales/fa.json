@@ -395,7 +395,7 @@
  "Waiting for an answer…": "در انتظار پاسخ…",
  "Waiting to sync": "در انتظار همگام‌سازی",
  "Where should “{folder}” be kept?": "«{folder}» کجا نگهداری شود؟",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "از هر شبکه‌ای کار می‌کند. فایل‌ها مستقیم از این دستگاه به دستگاه آن‌ها می‌روند و بدون ذخیره شدن از رله EasySend عبور می‌کنند. تا پایان کار، EasySend را باز نگه دارید.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "از هر شبکه‌ای کار می‌کند. فایل‌ها مستقیم از این دستگاه به دستگاه آن‌ها می‌روند؛ واسطهٔ EasySend فقط کمک می‌کند دو دستگاه همدیگر را پیدا کنند. تا وقتی کارشان تمام نشده EasySend را باز نگه دارید. بعضی شبکه‌ها اتصال مستقیم را اجازه نمی‌دهند.",
  "downloaded_times": {
   "one": "{count} بار دانلود شده",
   "other": "{count} بار دانلود شده"

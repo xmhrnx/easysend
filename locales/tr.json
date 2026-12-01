@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Yanıt bekleniyor…",
  "Waiting to sync": "Eşitleme bekleniyor",
  "Where should “{folder}” be kept?": "“{folder}” nerede tutulsun?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Her ağdan çalışır. Dosyalar bu cihazdan doğrudan onların cihazına gider, EasySend'in rölesinden saklanmadan geçer. İşleri bitene kadar EasySend'i açık tutun.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Her ağdan çalışır. Dosyalar doğrudan bu cihazdan onların cihazına gider; EasySend'in aktarıcısı yalnızca ikisinin birbirini bulmasına yardım eder. İşleri bitene kadar EasySend'i açık tutun. Bazı ağlar doğrudan bağlantıya izin vermez.",
  "downloaded_times": {
   "one": "{count} kez indirildi",
   "other": "{count} kez indirildi"

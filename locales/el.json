@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Αναμονή για απάντηση…",
  "Waiting to sync": "Σε αναμονή συγχρονισμού",
  "Where should “{folder}” be kept?": "Πού να αποθηκευτεί το «{folder}»;",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Λειτουργεί από οποιοδήποτε δίκτυο. Τα αρχεία πηγαίνουν απευθείας από αυτή τη συσκευή στη δική τους, περνώντας από τον ενδιάμεσο κόμβο του EasySend χωρίς να αποθηκεύονται. Κρατήστε το EasySend ανοιχτό μέχρι να ολοκληρωθεί.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Λειτουργεί από οποιοδήποτε δίκτυο. Τα αρχεία πηγαίνουν απευθείας από αυτή τη συσκευή στη δική τους· ο αναμεταδότης του EasySend απλώς βοηθά τις δύο να βρεθούν. Κρατήστε το EasySend ανοιχτό μέχρι να τελειώσουν. Ορισμένα δίκτυα δεν επιτρέπουν απευθείας συνδέσεις.",
  "downloaded_times": {
   "one": "λήψη {count} φορά",
   "other": "λήψη {count} φορές"

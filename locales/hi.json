@@ -395,7 +395,7 @@
  "Waiting for an answer…": "जवाब का इंतज़ार है…",
  "Waiting to sync": "सिंक का इंतज़ार",
  "Where should “{folder}” be kept?": "“{folder}” कहाँ रखा जाए?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "किसी भी नेटवर्क से काम करता है। फ़ाइलें इस डिवाइस से सीधे उनके डिवाइस पर जाती हैं, EasySend के रिले से होकर, बिना सहेजे। उनका काम पूरा होने तक EasySend खुला रखें।",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "किसी भी नेटवर्क से काम करता है। फ़ाइलें सीधे इस डिवाइस से उनके डिवाइस पर जाती हैं; EasySend का रिले बस दोनों को एक-दूसरे को ढूँढने में मदद करता है। उनके पूरा होने तक EasySend खुला रखें। कुछ नेटवर्क सीधे कनेक्शन की अनुमति नहीं देते।",
  "downloaded_times": {
   "one": "{count} बार डाउनलोड हुआ",
   "other": "{count} बार डाउनलोड हुआ"

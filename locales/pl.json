@@ -413,7 +413,7 @@
  "Waiting for an answer…": "Czekanie na odpowiedź…",
  "Waiting to sync": "Czeka na synchronizację",
  "Where should “{folder}” be kept?": "Gdzie zapisać „{folder}”?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Działa z każdej sieci. Pliki trafiają bezpośrednio z tego urządzenia na urządzenie odbiorcy, przechodząc przez przekaźnik EasySend bez zapisywania. Nie zamykaj EasySend, dopóki nie skończą.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Działa z każdej sieci. Pliki trafiają prosto z tego urządzenia do ich urządzenia; przekaźnik EasySend tylko pomaga im się odnaleźć. Nie zamykaj EasySend, dopóki nie skończą. Niektóre sieci nie pozwalają na bezpośrednie połączenia.",
  "downloaded_times": {
   "one": "pobrano {count} raz",
   "few": "pobrano {count} razy",

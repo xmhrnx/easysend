@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Սպասում ենք պատասխանի…",
  "Waiting to sync": "Սպասում է համաժամեցման",
  "Where should “{folder}” be kept?": "Որտե՞ղ պահել «{folder}» պանակը։",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Աշխատում է ցանկացած ցանցից։ Ֆայլերն անցնում են ուղիղ այս սարքից նրանց սարքին՝ EasySend-ի ռելեյով, առանց պահվելու։ Պահեք EasySend-ը բաց, մինչև նրանք ավարտեն։",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Աշխատում է ցանկացած ցանցից։ Ֆայլերը ուղիղ այս սարքից գնում են նրանց սարքին․ EasySend-ի միջնորդը միայն օգնում է երկուսին գտնել միմյանց։ Պահեք EasySend-ը բաց, մինչև նրանք ավարտեն։ Որոշ ցանցեր չեն թույլատրում ուղիղ կապ։",
  "downloaded_times": {
   "one": "ներբեռնվել է {count} անգամ",
   "other": "ներբեռնվել է {count} անգամ"

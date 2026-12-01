@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Venter på svar…",
  "Waiting to sync": "Venter på synkronisering",
  "Where should “{folder}” be kept?": "Hvor skal »{folder}« gemmes?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Virker fra ethvert netværk. Filer går direkte fra denne enhed til deres og passerer gennem EasySends relay uden at blive gemt. Hold EasySend åben, til de er færdige.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Virker fra ethvert netværk. Filerne går direkte fra denne enhed til deres; EasySends relæ hjælper kun de to med at finde hinanden. Hold EasySend åben, til de er færdige. Nogle få netværk tillader ikke direkte forbindelser.",
  "downloaded_times": {
   "one": "downloadet {count} gang",
   "other": "downloadet {count} gange"

@@ -395,7 +395,7 @@
  "Waiting for an answer…": "პასუხს ველოდებით…",
  "Waiting to sync": "სინქრონიზაციას ელოდება",
  "Where should “{folder}” be kept?": "სად შეინახოს „{folder}“?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "მუშაობს ნებისმიერი ქსელიდან. ფაილები პირდაპირ გადადის ამ მოწყობილობიდან მათზე, EasySend-ის რელეს გავლით, შენახვის გარეშე. EasySend ღია დატოვეთ, სანამ ისინი არ დაასრულებენ.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "მუშაობს ნებისმიერი ქსელიდან. ფაილები პირდაპირ ამ მოწყობილობიდან მათ მოწყობილობაზე გადადის; EasySend-ის რელე მხოლოდ ეხმარება ორს ერთმანეთის პოვნაში. დატოვეთ EasySend გახსნილი, სანამ არ დაასრულებენ. ზოგიერთი ქსელი პირდაპირ კავშირს არ უშვებს.",
  "downloaded_times": {
   "one": "ჩამოიტვირთა {count}-ჯერ",
   "other": "ჩამოიტვირთა {count}-ჯერ"

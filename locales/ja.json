@@ -386,7 +386,7 @@
  "Waiting for an answer…": "応答を待っています…",
  "Waiting to sync": "同期待ち",
  "Where should “{folder}” be kept?": "「{folder}」の保存先を選んでください",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "どのネットワークからでも使えます。ファイルはこのデバイスから相手へ直接送られ、EasySend のリレーを通りますが保存はされません。相手が終わるまで EasySend を開いたままにしてください。",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "どのネットワークからでも使えます。ファイルはこのデバイスから相手のデバイスへ直接届きます。EasySend のリレーは 2 台がお互いを見つける手助けをするだけです。相手が終わるまで EasySend を開いたままにしてください。一部のネットワークでは直接接続できません。",
  "downloaded_times": {
   "other": "{count} 回ダウンロード"
  },

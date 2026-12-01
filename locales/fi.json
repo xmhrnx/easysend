@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Odotetaan vastausta…",
  "Waiting to sync": "Odottaa synkronointia",
  "Where should “{folder}” be kept?": "Minne ”{folder}” tallennetaan?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Toimii mistä tahansa verkosta. Tiedostot kulkevat suoraan tältä laitteelta heidän laitteelleen EasySendin välityspalvelimen kautta tallentumatta. Pidä EasySend auki, kunnes he ovat valmiita.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Toimii mistä tahansa verkosta. Tiedostot kulkevat suoraan tästä laitteesta heidän laitteeseensa; EasySendin välityspalvelin vain auttaa laitteita löytämään toisensa. Pidä EasySend auki, kunnes he ovat valmiita. Jotkin verkot eivät salli suoria yhteyksiä.",
  "downloaded_times": {
   "one": "ladattu {count} kerran",
   "other": "ladattu {count} kertaa"

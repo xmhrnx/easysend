@@ -413,7 +413,7 @@
  "Waiting for an answer…": "Čekání na odpověď…",
  "Waiting to sync": "Čeká na synchronizaci",
  "Where should “{folder}” be kept?": "Kam uložit „{folder}“?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Funguje z jakékoli sítě. Soubory jdou přímo z tohoto zařízení do jejich přes relay EasySend, aniž by se ukládaly. Nechte EasySend otevřený, dokud nebudou hotovi.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Funguje z jakékoli sítě. Soubory jdou přímo z tohoto zařízení do jejich; zprostředkovatel EasySend jen pomůže oběma zařízením se najít. Nechte EasySend otevřený, dokud neskončí. Některé sítě přímé spojení nedovolí.",
  "downloaded_times": {
   "one": "staženo {count}krát",
   "few": "staženo {count}krát",

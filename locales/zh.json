@@ -386,7 +386,7 @@
  "Waiting for an answer…": "正在等待回应…",
  "Waiting to sync": "等待同步",
  "Where should “{folder}” be kept?": "“{folder}”保存在哪里？",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "适用于任何网络。文件从此设备直接发到对方设备，经由 EasySend 中继转发，不会被存储。请保持 EasySend 打开，直到对方下载完毕。",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "任何网络都能用。文件直接从这台设备传到对方设备；EasySend 的中继只帮两台设备找到彼此。在对方完成前请保持 EasySend 打开。少数网络不允许直接连接。",
  "downloaded_times": {
   "other": "已下载 {count} 次"
  },

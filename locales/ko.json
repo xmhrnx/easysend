@@ -386,7 +386,7 @@
  "Waiting for an answer…": "응답을 기다리는 중…",
  "Waiting to sync": "동기화 대기 중",
  "Where should “{folder}” be kept?": "‘{folder}’을(를) 어디에 저장할까요?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "어떤 네트워크에서든 작동해요. 파일은 이 기기에서 상대 기기로 바로 전달되며, EasySend 릴레이를 거치지만 저장되지는 않아요. 상대가 다 받을 때까지 EasySend를 열어 두세요.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "어떤 네트워크에서든 작동합니다. 파일은 이 기기에서 상대 기기로 바로 전송되며, EasySend 릴레이는 두 기기가 서로를 찾도록 돕기만 합니다. 상대가 끝날 때까지 EasySend를 열어 두세요. 일부 네트워크에서는 직접 연결이 허용되지 않습니다.",
  "downloaded_times": {
   "other": "{count}회 다운로드됨"
  },

@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Waiting for an answer…",
  "Waiting to sync": "Waiting to sync",
  "Where should “{folder}” be kept?": "Where should “{folder}” be kept?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.",
  "downloaded_times": {
   "one": "downloaded {count} time",
   "other": "downloaded {count} times"

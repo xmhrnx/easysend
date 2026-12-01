@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Wachten op antwoord…",
  "Waiting to sync": "Wacht op synchronisatie",
  "Where should “{folder}” be kept?": "Waar moet ‘{folder}’ worden bewaard?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Werkt vanaf elk netwerk. Bestanden gaan rechtstreeks van dit apparaat naar dat van hen, via de relay van EasySend zonder te worden opgeslagen. Houd EasySend open tot ze klaar zijn.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Werkt vanaf elk netwerk. Bestanden gaan rechtstreeks van dit apparaat naar dat van hen; de relay van EasySend helpt de twee alleen elkaar te vinden. Houd EasySend open tot ze klaar zijn. Sommige netwerken staan geen directe verbindingen toe.",
  "downloaded_times": {
   "one": "{count} keer gedownload",
   "other": "{count} keer gedownload"

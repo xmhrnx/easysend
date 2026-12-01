@@ -386,7 +386,7 @@
  "Waiting for an answer…": "กำลังรอคำตอบ…",
  "Waiting to sync": "รอซิงค์",
  "Where should “{folder}” be kept?": "ควรเก็บ “{folder}” ไว้ที่ไหน",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "ใช้ได้จากทุกเครือข่าย ไฟล์ส่งตรงจากอุปกรณ์นี้ไปยังอุปกรณ์ของอีกฝ่าย ผ่านรีเลย์ของ EasySend โดยไม่ถูกเก็บไว้ เปิด EasySend ไว้จนกว่าอีกฝ่ายจะดาวน์โหลดเสร็จ",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "ใช้ได้จากทุกเครือข่าย ไฟล์จะส่งตรงจากอุปกรณ์นี้ไปยังอุปกรณ์ของพวกเขา รีเลย์ของ EasySend แค่ช่วยให้ทั้งสองหากันเจอ เปิด EasySend ไว้จนกว่าพวกเขาจะเสร็จ บางเครือข่ายไม่อนุญาตการเชื่อมต่อโดยตรง",
  "downloaded_times": {
   "other": "ดาวน์โหลดแล้ว {count} ครั้ง"
  },

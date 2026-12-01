@@ -431,7 +431,7 @@
  "Waiting for an answer…": "بانتظار الرد…",
  "Waiting to sync": "بانتظار المزامنة",
  "Where should “{folder}” be kept?": "أين يُحفظ «{folder}»؟",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "يعمل من أي شبكة. تنتقل الملفات مباشرة من هذا الجهاز إلى جهازهم، مرورًا بوسيط EasySend دون أن تُخزَّن. أبقِ EasySend مفتوحًا حتى ينتهوا.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "يعمل من أي شبكة. تنتقل الملفات مباشرة من هذا الجهاز إلى جهازهم؛ يساعد خادم EasySend الوسيط الجهازين على إيجاد بعضهما فقط. أبقِ EasySend مفتوحًا حتى ينتهوا. بعض الشبكات لا تسمح بالاتصال المباشر.",
  "downloaded_times": {
   "zero": "تم التنزيل {count} مرة",
   "one": "تم التنزيل {count} مرة",

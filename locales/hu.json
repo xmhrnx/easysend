@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Várakozás válaszra…",
  "Waiting to sync": "Szinkronizálásra vár",
  "Where should “{folder}” be kept?": "Hol legyen tárolva a „{folder}” mappa?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Bármilyen hálózatról működik. A fájlok közvetlenül erről az eszközről az övékre mennek, az EasySend relén keresztül, tárolás nélkül. Tartsa nyitva az EasySendet, amíg végeznek.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Bármilyen hálózatról működik. A fájlok közvetlenül erről az eszközről mennek az övékre; az EasySend közvetítője csak abban segít, hogy a kettő megtalálja egymást. Tartsd nyitva az EasySendet, amíg végeznek. Néhány hálózat nem engedi a közvetlen kapcsolatot.",
  "downloaded_times": {
   "one": "{count} alkalommal letöltve",
   "other": "{count} alkalommal letöltve"

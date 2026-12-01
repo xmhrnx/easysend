@@ -386,7 +386,7 @@
  "Waiting for an answer…": "Đang chờ phản hồi…",
  "Waiting to sync": "Đang chờ đồng bộ",
  "Where should “{folder}” be kept?": "Lưu “{folder}” ở đâu?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Hoạt động từ mọi mạng. Tệp đi thẳng từ thiết bị này đến thiết bị của họ, qua máy chủ chuyển tiếp của EasySend mà không bị lưu lại. Hãy giữ EasySend mở cho đến khi họ tải xong.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Hoạt động từ mọi mạng. Tệp đi thẳng từ thiết bị này sang thiết bị của họ; máy chủ chuyển tiếp của EasySend chỉ giúp hai bên tìm thấy nhau. Hãy để EasySend mở cho đến khi họ xong. Một số mạng không cho phép kết nối trực tiếp.",
  "downloaded_times": {
   "other": "đã tải {count} lần"
  },

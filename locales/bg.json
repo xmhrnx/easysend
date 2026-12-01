@@ -395,7 +395,7 @@
  "Waiting for an answer…": "Чакаме отговор…",
  "Waiting to sync": "Чака синхронизиране",
  "Where should “{folder}” be kept?": "Къде да се пази „{folder}“?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Работи от всяка мрежа. Файловете отиват директно от това устройство към тяхното, минавайки през релея на EasySend, без да се съхраняват. Дръжте EasySend отворен, докато приключат.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Работи от всяка мрежа. Файловете отиват направо от това устройство към тяхното; посредникът на EasySend само помага двете да се намерят. Дръжте EasySend отворен, докато приключат. Някои мрежи не позволяват директна връзка.",
  "downloaded_times": {
   "one": "изтеглено {count} път",
   "other": "изтеглено {count} пъти"

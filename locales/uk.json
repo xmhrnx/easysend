@@ -413,7 +413,7 @@
  "Waiting for an answer…": "Чекаємо на відповідь…",
  "Waiting to sync": "Очікує синхронізації",
  "Where should “{folder}” be kept?": "Де зберігати «{folder}»?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Працює з будь-якої мережі. Файли йдуть напряму з цього пристрою на їхній через ретранслятор EasySend і ніде не зберігаються. Не закривайте EasySend, доки вони не завершать.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Працює з будь-якої мережі. Файли йдуть напряму з цього пристрою на їхній; ретранслятор EasySend лише допомагає їм знайти одне одного. Не закривайте EasySend, доки вони не закінчать. Деякі мережі не дозволяють прямих з’єднань.",
  "downloaded_times": {
   "one": "завантажено {count} раз",
   "few": "завантажено {count} рази",

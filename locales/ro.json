@@ -404,7 +404,7 @@
  "Waiting for an answer…": "Se așteaptă un răspuns…",
  "Waiting to sync": "Așteaptă sincronizarea",
  "Where should “{folder}” be kept?": "Unde să fie păstrat „{folder}”?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Funcționează din orice rețea. Fișierele merg direct de pe acest dispozitiv pe al lor, trecând prin releul EasySend fără a fi stocate. Ține EasySend deschis până termină.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Funcționează din orice rețea. Fișierele merg direct de pe acest dispozitiv pe al lor; releul EasySend doar ajută cele două să se găsească. Ține EasySend deschis până termină. Unele rețele nu permit conexiuni directe.",
  "downloaded_times": {
   "one": "{count} descărcare",
   "few": "{count} descărcări",

@@ -404,7 +404,7 @@
  "Waiting for an answer…": "En attente d’une réponse…",
  "Waiting to sync": "En attente de synchronisation",
  "Where should “{folder}” be kept?": "Où conserver « {folder} » ?",
- "Works from any network. Files go straight from this device to theirs, passing through EasySend's relay without being stored. Keep EasySend open until they're done.": "Fonctionne depuis n’importe quel réseau. Les fichiers vont directement de cet appareil au leur, en passant par le relais d’EasySend sans y être stockés. Gardez EasySend ouvert jusqu’à ce qu’ils aient terminé.",
+ "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.": "Fonctionne depuis n’importe quel réseau. Les fichiers vont directement de cet appareil au leur ; le relais d’EasySend aide seulement les deux à se trouver. Gardez EasySend ouvert jusqu’à ce qu’ils aient terminé. Quelques réseaux n’autorisent pas les connexions directes.",
  "downloaded_times": {
   "one": "téléchargé {count} fois",
   "many": "téléchargé {count} de fois",
