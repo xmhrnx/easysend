@@ -15,11 +15,11 @@ func linkHelp(urls []string, key string) giode.Element {
 	var kids []giode.Element
 	if len(urls) > 0 {
 		kids = append(kids,
-			giode.Text(tr("Not opening? Try:"), stSmall),
+			giode.Text(tr("Not opening? Check they're on the same Wi-Fi, or try:"), stSmall),
 			giode.Text(strings.Join(urls, "\n"), giode.Styles{FontFamily: fontText, FontSize: 12, Color: "theme.muted"}).Selectable(key))
 	}
 	if platform.IsDesktop {
-		kids = append(kids, giode.Text(tr("Still not opening? Allow EasySend in this computer's firewall for this network."), stSmall))
+		kids = append(kids, giode.Text(tr("Still not opening? Allow EasySend through this computer's firewall."), stSmall))
 	}
 	return giode.Stack(giode.Styles{Gap: 2}, kids...)
 }

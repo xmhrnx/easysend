@@ -22,7 +22,8 @@ type pageData struct {
 	Count   int
 	Expires string
 	Error   string
-	Back    string
+	// Back is where the PIN form posts, relative to the page.
+	Back string
 }
 
 func (s *Server) render(w http.ResponseWriter, name string, d pageData) {
@@ -33,8 +34,10 @@ func (s *Server) render(w http.ResponseWriter, name string, d pageData) {
 	}
 }
 
-func (s *Server) renderPIN(w http.ResponseWriter, back, msg string) {
-	s.render(w, "pin", pageData{Device: s.cfg.Device(), Back: back, Error: msg})
+// renderPIN asks for a PIN; action is where the form posts, relative to
+// the page's URL.
+func (s *Server) renderPIN(w http.ResponseWriter, action, msg string) {
+	s.render(w, "pin", pageData{Device: s.cfg.Device(), Back: action, Error: msg})
 }
 
 func (s *Server) gone(w http.ResponseWriter) {

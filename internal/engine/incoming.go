@@ -54,13 +54,14 @@ func (s *sink) Write(ctx context.Context, id string, r io.Reader) error {
 	if !ok {
 		return errors.New("unknown file")
 	}
+	// Choosing a free name and creating the file happen together, across
+	// transfers: several can arrive at once, into the same folder.
+	s.e.saveMu.Lock()
 	s.mu.Lock()
 	dst := item.UniqueTopLevel(s.dir, s.names[id], s.renames)
 	s.mu.Unlock()
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return err
-	}
-	f, err := os.Create(dst)
+	f, err := createNew(dst)
+	s.e.saveMu.Unlock()
 	if err != nil {
 		return err
 	}
@@ -88,6 +89,14 @@ func (s *sink) Close(err error) {
 	default:
 		s.e.Transfers.Finish(s.id, transfer.Failed, err)
 	}
+}
+
+// createNew creates the file at p, and its folder, failing if it exists.
+func createNew(p string) (*os.File, error) {
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return nil, err
+	}
+	return os.OpenFile(p, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o644)
 }
 
 func (c *ctxReader) Read(p []byte) (int, error) {

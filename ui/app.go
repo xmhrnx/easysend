@@ -23,6 +23,7 @@ type screen int
 const (
 	screenSend screen = iota
 	screenReceive
+	screenSync
 	screenActivity
 	screenSettings
 )
@@ -34,14 +35,18 @@ type UI struct {
 	logo image.Image
 
 	current screen
-	// items is what the user picked to send.
-	items []item.Item
+	// items is what the user picked to send: the active group of the
+	// send list (see send_groups.go).
+	items  []item.Item
+	groups [][]item.Item
+	group  int
 
 	frame     *windowFrame // nil on phones
 	sidebar   *sidebar
 	bottomNav *bottomNav
 	send      *sendScreen
 	receive   *receiveScreen
+	sync      *syncScreen
 	activity  *activityScreen
 	settings  *settingsScreen
 
@@ -50,8 +55,12 @@ type UI struct {
 	compose  *composeDialog
 	address  *addressDialog
 	language *languageDialog
-	toasts   *giode.ToasterElement
-	help     *support.Support // report form, donations
+	// Folder sync's sheets.
+	newFolder   *newFolderDialog
+	syncDevices *syncDevicesDialog
+	confirm     *confirmDialog
+	toasts      *giode.ToasterElement
+	help        *support.Support // report form, donations
 }
 
 // New builds the interface for a running engine.
@@ -77,6 +86,7 @@ func (u *UI) build() {
 	u.bottomNav = newBottomNav(u)
 	u.send = newSendScreen(u)
 	u.receive = newReceiveScreen(u)
+	u.sync = newSyncScreen(u)
 	u.activity = newActivityScreen(u)
 	u.settings = newSettingsScreen(u)
 	u.incoming = newIncomingDialog(u)
@@ -84,6 +94,9 @@ func (u *UI) build() {
 	u.compose = newComposeDialog(u)
 	u.address = newAddressDialog(u)
 	u.language = newLanguageDialog(u)
+	u.newFolder = newNewFolderDialog(u)
+	u.syncDevices = newSyncDevicesDialog(u)
+	u.confirm = newConfirmDialog()
 }
 
 // SetLanguage switches the interface to a language code ("" for the
@@ -108,7 +121,7 @@ func (u *UI) ApplyTheme() {
 // View is the root view, run every frame.
 func (u *UI) View() giode.Element {
 	page := u.page()
-	overlays := []giode.Element{u.incoming, u.pin, u.compose, u.address, u.language, u.help, u.toasts}
+	overlays := []giode.Element{u.incoming, u.pin, u.compose, u.address, u.language, u.newFolder, u.syncDevices, u.confirm, u.help, u.toasts}
 	// The app is drawn edge to edge (Config.EdgeToEdge): the page runs
 	// under the status bar and home indicator, padded clear of them, and
 	// on phones the tab bar floats over it.
@@ -152,6 +165,8 @@ func (u *UI) page() giode.Element {
 	switch u.current {
 	case screenReceive:
 		return u.receive
+	case screenSync:
+		return u.sync
 	case screenActivity:
 		return u.activity
 	case screenSettings:

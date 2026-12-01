@@ -59,6 +59,10 @@ type Settings struct {
 	BrowserDrop bool   `json:"browserDrop"`
 	DropPIN     string `json:"dropPin"`
 	DropToken   string `json:"dropToken"`
+	// RelayID and RelaySecret identify this device to the relay that
+	// serves its links to other networks; made on first use.
+	RelayID     string `json:"relayId"`
+	RelaySecret string `json:"relaySecret"`
 
 	RendezvousURL string `json:"rendezvousUrl"`
 	TransitRelay  string `json:"transitRelay"`

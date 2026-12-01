@@ -31,7 +31,7 @@ func newSendScreen(u *UI) *sendScreen {
 
 func (s *sendScreen) content() giode.Element {
 	body := []giode.Element{s.drop}
-	if len(s.u.items) > 0 {
+	if len(s.u.items) > 0 || s.u.groupCount() > 1 {
 		body = append(body, s.selection)
 	}
 	body = append(body, giode.Box(giode.Styles{Width: -1, MaxWidth: 520}, s.method))

@@ -1,0 +1,31 @@
+# Deploys the relay (relay/) to Cloudflare Workers: it lets people on
+# other networks open EasySend's browser links. It runs only when started
+# by hand: Actions → Relay → Run workflow.
+#
+# Needs the repository secrets CLOUDFLARE_API_TOKEN (a token with the
+# "Edit Cloudflare Workers" template) and CLOUDFLARE_ACCOUNT_ID.
+name: Relay
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy
+        working-directory: relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm ci
+          npx wrangler deploy

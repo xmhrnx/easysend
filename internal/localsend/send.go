@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"easysend/internal/item"
@@ -49,25 +50,59 @@ func (n *Node) Send(ctx context.Context, dev Device, items []item.Item, pin stri
 		}
 		return nil
 	}
+	// Several files at once: each file costs a round trip, a new file on
+	// the receiver (scanned there, on Windows) and a connection warming
+	// up, which one after another left the network idle between small
+	// files. Every file is still its own upload, as LocalSend expects.
+	upCtx, stop := context.WithCancel(ctx)
+	defer stop()
+	sem := make(chan struct{}, parallelUploads)
+	var (
+		wg       sync.WaitGroup
+		errMu    sync.Mutex
+		firstErr error
+	)
 	for i, it := range items {
 		tok, ok := resp.Files[it.ID]
 		if !ok {
 			continue // the receiver skipped this file
 		}
-		if err := n.upload(ctx, dev, resp.SessionID, it, tok, func(k int64) {
-			if ev.Progress != nil {
-				ev.Progress(i, k)
-			}
-		}); err != nil {
-			if ctx.Err() != nil {
-				n.cancelRemote(dev, resp.SessionID)
-				return ErrCanceled
-			}
-			return err
+		select {
+		case sem <- struct{}{}:
+		case <-upCtx.Done():
 		}
+		if upCtx.Err() != nil {
+			break
+		}
+		wg.Add(1)
+		go func(i int, it item.Item, tok string) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			err := n.upload(upCtx, dev, resp.SessionID, it, tok, func(k int64) {
+				if ev.Progress != nil {
+					ev.Progress(i, k)
+				}
+			})
+			if err != nil {
+				errMu.Lock()
+				if firstErr == nil {
+					firstErr = err
+				}
+				errMu.Unlock()
+				stop()
+			}
+		}(i, it, tok)
 	}
-	return nil
+	wg.Wait()
+	if ctx.Err() != nil {
+		n.cancelRemote(dev, resp.SessionID)
+		return ErrCanceled
+	}
+	return firstErr
 }
+
+// parallelUploads is how many files of a send go up at once.
+const parallelUploads = 4
 
 func (n *Node) cancelRemote(dev Device, sid string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)

@@ -116,10 +116,25 @@ func (e *Engine) SendNearby(d localsend.Device, items []item.Item, pin string) s
 	id := e.Transfers.Start(t, cancel)
 	go func() {
 		defer cancel()
-		err := e.node.Send(ctx, d, items, pin, localsend.SendEvents{
-			Accepted: func() { e.Transfers.Update(id, func(t *transfer.Transfer) { t.Status = transfer.Active }) },
-			Progress: func(i int, n int64) { e.Transfers.AddBytes(id, i, n) },
-		})
+		var err error
+		for {
+			err = e.node.Send(ctx, d, items, pin, localsend.SendEvents{
+				Accepted: func() { e.Transfers.Update(id, func(t *transfer.Transfer) { t.Status = transfer.Active }) },
+				Progress: func(i int, n int64) { e.Transfers.AddBytes(id, i, n) },
+			})
+			// A receiver taking one transfer at a time (LocalSend, older
+			// EasySend) is busy with another: this one waits its turn.
+			if !errors.Is(err, localsend.ErrBusy) {
+				break
+			}
+			select {
+			case <-ctx.Done():
+			case <-time.After(busyRetry):
+			}
+			if ctx.Err() != nil {
+				break
+			}
+		}
 		switch {
 		case err == nil:
 			e.Transfers.Finish(id, transfer.Done, nil)
@@ -133,6 +148,9 @@ func (e *Engine) SendNearby(d localsend.Device, items []item.Item, pin string) s
 	}()
 	return id
 }
+
+// busyRetry is how often a send asks a busy receiver again.
+const busyRetry = 3 * time.Second
 
 // IsPINError reports whether a transfer failed because a PIN is needed.
 func IsPINError(t transfer.Transfer) bool {

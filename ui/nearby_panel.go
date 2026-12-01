@@ -36,9 +36,10 @@ func (n *nearbyPanel) Layout(gtx layout.Context) layout.Dimensions {
 	if len(peers) == 0 {
 		return card(giode.Styles{Align: giode.AlignCenter, Gap: 6},
 			head,
-			radar(compactOr(150, 200), "wifi"),
+			n.u.radar(compactOr(150, 200), "wifi"),
 			giode.Text(tr("Looking for devices on your network…"), stStrong),
-			giode.Text(tr("Open EasySend or LocalSend on the other device and join the same Wi-Fi."), giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}),
+			giode.Text(tr("Open EasySend or LocalSend on the other device and connect both to the same Wi-Fi."), giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}),
+			giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Top: 10}}, n.u.vpnNote()),
 		).Layout(gtx)
 	}
 	cards := make([]giode.Element, len(peers))
@@ -65,5 +66,9 @@ func (u *UI) sendTo(p engine.Peer) {
 	items := append([]item.Item(nil), u.items...)
 	id := u.eng.SendNearby(p.Device, items, "")
 	u.pin.watch(id, p, items)
-	u.toast(giode.ToastInfo, tr("Waiting for {name} to accept…", "name", p.Alias))
+	what := ""
+	if u.groupCount() > 1 {
+		what = groupName(u.group) + ": "
+	}
+	u.toast(giode.ToastInfo, what+tr("Waiting for {name} to accept…", "name", p.Alias))
 }

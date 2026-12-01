@@ -19,6 +19,9 @@ type ShareView struct {
 	webshare.Share
 	LANURL    string
 	PublicURL string
+	// AnywhereURL is the link for people on other networks, through the
+	// relay; "" until it's connected.
+	AnywhereURL string
 	// OtherURLs are the link on this device's other local addresses.
 	OtherURLs []string
 }
@@ -30,6 +33,7 @@ func (e *Engine) CreateShare(items []item.Item, o ShareOptions) ShareView {
 		sh.Expires = time.Now().Add(o.Expires)
 	}
 	sh = e.web.Add(sh)
+	e.relayOn()
 	e.changed()
 	return e.view(sh)
 }
@@ -41,6 +45,9 @@ func (e *Engine) view(sh webshare.Share) ShareView {
 	}
 	if pub := e.PublicBase(); pub != "" {
 		v.PublicURL = pub + "/s/" + sh.Token
+	}
+	if url, ok := e.relayURL("/s/" + sh.Token); ok {
+		v.AnywhereURL = url
 	}
 	return v
 }
@@ -58,6 +65,9 @@ func (e *Engine) Shares() []ShareView {
 // StopShare ends a link.
 func (e *Engine) StopShare(token string) {
 	e.web.Remove(token)
+	if len(e.web.Shares()) == 0 {
+		e.relayOff()
+	}
 	e.changed()
 }
 

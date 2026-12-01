@@ -57,3 +57,7 @@ func trimSlash(s string) string {
 	}
 	return s
 }
+
+// VPNOn reports whether a VPN carries this device's traffic, which often
+// keeps nearby devices from seeing each other.
+func (e *Engine) VPNOn() bool { return netutil.VPNOn() }
