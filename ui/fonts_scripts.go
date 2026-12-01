@@ -42,6 +42,21 @@ func scriptFaces() ([]font.FontFace, error) {
 		{font.SemiBold, true},
 		{font.Bold, true},
 	}
+	// Each file is parsed once and its faces shared by every weight that
+	// uses it: parsing decodes every glyph, and a parse per weight held
+	// four copies of each CJK font (over 100 MB).
+	parsedFiles := map[*byte][]font.FontFace{}
+	parse := func(family string, data []byte) ([]font.FontFace, error) {
+		if p, ok := parsedFiles[&data[0]]; ok {
+			return p, nil
+		}
+		p, err := opentype.ParseCollection(data)
+		if err != nil {
+			return nil, fmt.Errorf("font %s: %w", family, err)
+		}
+		parsedFiles[&data[0]] = p
+		return p, nil
+	}
 	var all []font.FontFace
 	for _, sc := range scripts {
 		for _, w := range weights {
@@ -49,14 +64,14 @@ func scriptFaces() ([]font.FontFace, error) {
 			if w.bold && sc.bold != nil {
 				data = sc.bold
 			}
-			parsed, err := opentype.ParseCollection(data)
+			parsed, err := parse(sc.family, data)
 			if err != nil {
-				return nil, fmt.Errorf("font %s: %w", sc.family, err)
+				return nil, err
 			}
 			for _, p := range parsed {
 				p.Font.Typeface = font.Typeface(sc.family)
 				p.Font.Weight = w.weight
-				all = append(all, p)
+				all = append(all, p) // p is a copy: the Face is shared
 			}
 		}
 	}
