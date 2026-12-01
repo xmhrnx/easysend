@@ -29,7 +29,7 @@ func (s *Server) handleShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !unlocked(r, sh.Token, sh.PIN) {
-		s.renderPIN(w, "/s/"+sh.Token, "")
+		s.renderPIN(w, sh.Token+"/pin", "")
 		return
 	}
 	s.mu.Lock()

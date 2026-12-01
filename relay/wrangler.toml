@@ -1,0 +1,14 @@
+# EasySend's relay: lets people elsewhere download what someone shares,
+# streamed live from the sender's device. Nothing is stored.
+name = "easysend-relay"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "DEVICE"
+class_name = "Device"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Device"]

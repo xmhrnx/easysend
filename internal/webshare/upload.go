@@ -18,7 +18,7 @@ func (s *Server) handleDrop(w http.ResponseWriter, r *http.Request) {
 	}
 	token := r.PathValue("token")
 	if !unlocked(r, token, s.cfg.DropPIN()) {
-		s.renderPIN(w, "/r/"+token, "")
+		s.renderPIN(w, token+"/pin", "")
 		return
 	}
 	s.render(w, "drop", pageData{Device: s.cfg.Device(), Token: token})

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/url"
 )
 
 func cookieName(token string) string { return "es_" + token[:8] }
@@ -33,11 +34,11 @@ var errLocked = errors.New("too many wrong PINs")
 
 func (s *Server) handlePIN(w http.ResponseWriter, r *http.Request) {
 	token := r.PathValue("token")
-	var want, back string
+	var want string
 	if sh, ok := s.share(token); ok {
-		want, back = sh.PIN, "/s/"+token
+		want = sh.PIN
 	} else if token == s.cfg.DropToken() {
-		want, back = s.cfg.DropPIN(), "/r/"+token
+		want = s.cfg.DropPIN()
 	} else {
 		s.gone(w)
 		return
@@ -46,18 +47,21 @@ func (s *Server) handlePIN(w http.ResponseWriter, r *http.Request) {
 	locked := s.fails[token] >= 10
 	s.mu.Unlock()
 	if locked {
-		s.renderPIN(w, back, errLocked.Error())
+		s.renderPIN(w, "pin", errLocked.Error())
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(r.FormValue("pin")), []byte(want)) != 1 {
 		s.mu.Lock()
 		s.fails[token]++
 		s.mu.Unlock()
-		s.renderPIN(w, back, "That PIN isn't right. Try again.")
+		s.renderPIN(w, "pin", "That PIN isn't right. Try again.")
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieName(token), Value: pinCookie(token, want), Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	// Back to the page, relatively (from .../{token}/pin): http.Redirect
+	// would make it absolute, dropping a relay's path.
+	w.Header().Set("Location", "../"+url.PathEscape(token))
+	w.WriteHeader(http.StatusSeeOther)
 }
 
 func clientName(r *http.Request) string {

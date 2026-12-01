@@ -84,7 +84,7 @@ func (p *linkPanel) Layout(gtx layout.Context) layout.Dimensions {
 			tile("qr", 44, "theme.primary"),
 			giode.Stack(giode.Styles{Gap: 4, FlexGrow: 1},
 				giode.Text("Share with a QR code", stHeading),
-				giode.Text("Anyone on the same Wi-Fi as you can scan the code with their phone camera and download. They don't need the app.", stMuted),
+				giode.Text("Anyone can scan the code with their phone camera and download, on the same Wi-Fi as you or anywhere else. They don't need the app.", stMuted),
 			),
 		),
 		giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter}, p.create, p.more),

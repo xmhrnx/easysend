@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"easysend/internal/relay"
 	"sync"
 
 	"easysend/internal/foldersync"
@@ -48,6 +49,10 @@ type Engine struct {
 	// saveMu makes choosing a received file's name and creating it one
 	// step, across transfers arriving at once.
 	saveMu sync.Mutex
+	// relay serves the browser links to other networks while there are
+	// any; stopRelay disconnects it.
+	relay     *relay.Client
+	stopRelay context.CancelFunc
 
 	mu       sync.Mutex
 	requests []*Request

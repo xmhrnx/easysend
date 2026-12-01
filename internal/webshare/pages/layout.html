@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<link rel="icon" href="/logo.svg">
+<link rel="icon" href="{{logo}}">
 <title>{{.}} · EasySend</title>
 <style>
 :root{--bg:#0A0A0B;--panel:rgba(20,20,22,.9);--panel2:#18181B;--line:rgba(255,255,255,.08);--text:#EDEDEF;--muted:#8E8E96;--brand:#C8A96B;--brand2:#E0C894;--ok:#8CC08A;--bad:#E5735F;--orb:rgba(255,255,255,.04);--ring:rgba(200,169,107,.4)}
@@ -37,6 +37,6 @@ input:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(2
 svg{display:block}
 </style></head><body><div class="wrap">
 {{end}}
-{{define "brand"}}<header><img src="/logo.svg" alt=""><div><b>EasySend</b><span>{{.}}</span></div></header>{{end}}
+{{define "brand"}}<header><img src="{{logo}}" alt=""><div><b>EasySend</b><span>{{.}}</span></div></header>{{end}}
 {{define "foot"}}<footer>Shared with <b>EasySend</b> — straight from the sender's device, no app or account needed.</footer></div></body></html>{{end}}
 {{define "fileicon"}}{{if eq .Kind "image"}}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4L5 21"/></svg>{{else if eq .Kind "video"}}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="3"/><path d="m17 10 5-3v10l-5-3"/></svg>{{else if eq .Kind "audio"}}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>{{else if eq .Kind "text"}}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>{{else}}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>{{end}}{{end}}

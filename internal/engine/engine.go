@@ -119,6 +119,7 @@ func (e *Engine) Close() {
 		_ = m.Remove(ctx)
 		cancel()
 	}
+	e.relayOff()
 	e.sync.Close()
 	e.node.Close()
 	e.web.Close()
