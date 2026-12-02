@@ -5,9 +5,9 @@ import (
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/dropdown"
-	"github.com/xmhrnx/giode/components/input"
-	"github.com/xmhrnx/giode/components/toggle"
+	"github.com/xmhrnx/giode/ui/components/dropdown"
+	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/ui/components/toggle"
 
 	"easysend/internal/engine"
 	"easysend/internal/item"

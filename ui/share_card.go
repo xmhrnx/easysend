@@ -5,7 +5,7 @@ import (
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/segmented"
+	"github.com/xmhrnx/giode/ui/components/segmented"
 
 	"easysend/internal/engine"
 	"easysend/internal/item"

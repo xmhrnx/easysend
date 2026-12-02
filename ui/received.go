@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/system/open"
+	"github.com/xmhrnx/giode/system/share"
 
 	"easysend/internal/transfer"
 	"easysend/ui/platform"
@@ -42,15 +45,15 @@ func (u *UI) showReceived(t transfer.Transfer) {
 		var err error
 		switch {
 		case platform.ReceivesToDownloads:
-			err = u.app.OpenDownloads(ctx, "EasySend")
+			err = files.OpenDownloads(ctx, u.app, "EasySend")
 		case len(saved) == 1 && isFile(saved[0]) && platform.IsDesktop:
-			err = u.app.Share(ctx, giode.ShareFile{Path: saved[0]}) // reveals it in its folder
+			err = share.Share(ctx, u.app, share.File{Path: saved[0]}) // reveals it in its folder
 		case len(saved) == 1 && !isFile(saved[0]):
-			err = u.app.OpenFolder(ctx, saved[0]) // a received folder
+			err = open.Folder(ctx, u.app, saved[0]) // a received folder
 		case len(saved) > 0:
-			err = u.app.OpenFolder(ctx, filepath.Dir(saved[0]))
+			err = open.Folder(ctx, u.app, filepath.Dir(saved[0]))
 		default:
-			err = u.app.OpenFolder(ctx, t.Folder)
+			err = open.Folder(ctx, u.app, t.Folder)
 		}
 		if err != nil {
 			u.app.Post(func() { u.toast(giode.ToastError, "Couldn't open: "+err.Error()) })
@@ -64,11 +67,11 @@ func (u *UI) openReceivedFolder() {
 		ctx := context.Background()
 		var err error
 		if platform.ReceivesToDownloads {
-			err = u.app.OpenDownloads(ctx, "EasySend")
+			err = files.OpenDownloads(ctx, u.app, "EasySend")
 		} else {
 			dir := u.eng.Settings.Get().DownloadDir
 			if err = os.MkdirAll(dir, 0o755); err == nil {
-				err = u.app.OpenFolder(ctx, dir)
+				err = open.Folder(ctx, u.app, dir)
 			}
 		}
 		if err != nil {

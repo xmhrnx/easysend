@@ -2,8 +2,8 @@ package ui
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/iconbutton"
-	"github.com/xmhrnx/giode/components/toggle"
+	"github.com/xmhrnx/giode/ui/components/iconbutton"
+	"github.com/xmhrnx/giode/ui/components/toggle"
 )
 
 // primaryStyles are the call-to-action buttons: an accent outline and

@@ -8,8 +8,8 @@ import (
 	_ "image/png" // logo decoding
 
 	"github.com/xmhrnx/giode"
-	prop "github.com/xmhrnx/giode/styles/properties"
-	"github.com/xmhrnx/giode/support"
+	"github.com/xmhrnx/giode/services/support"
+	prop "github.com/xmhrnx/giode/ui/styles/properties"
 
 	"easysend/assets"
 	"easysend/internal/engine"
@@ -41,7 +41,7 @@ type UI struct {
 	groups [][]item.Item
 	group  int
 
-	frame     *windowFrame // nil on phones
+	frame     *windowFrame // the macOS title bar strip; nil elsewhere
 	sidebar   *sidebar
 	bottomNav *bottomNav
 	send      *sendScreen
@@ -111,8 +111,8 @@ func (u *UI) View() giode.Element {
 	body := giode.Responsive(
 		giode.Breakpoint{MaxWidth: 760, Name: "compact", View: func() giode.Element {
 			return giode.Box(giode.Styles{Width: -1, Height: -1, Background: "theme.background"},
-				toastInset(u, safe.Top),
-				giode.Box(giode.Styles{Width: -1, Height: -1, Padding: giode.Inset{Top: safe.Top, Left: safe.Left, Right: safe.Right}}, page),
+				toastInset(u, u.topInset()),
+				giode.Box(giode.Styles{Width: -1, Height: -1, Padding: giode.Inset{Top: u.topInset(), Left: safe.Left, Right: safe.Right}}, page),
 				giode.Box(giode.Styles{Position: giode.PositionAbsolute, Left: prop.Left(navMargin + safe.Left), Right: prop.Right(navMargin + safe.Right), Bottom: prop.Bottom(navBottom())}, u.bottomNav),
 			)
 		}},
@@ -120,17 +120,17 @@ func (u *UI) View() giode.Element {
 			// The sidebar runs to the window's edges, keeping its content
 			// clear of the system bars itself (see sidebar.Layout).
 			return giode.Row(giode.Styles{Width: -1, Height: -1, Background: "theme.background", Wrap: giode.WrapNoWrap},
-				toastInset(u, safe.Top+u.frameHeight()),
+				toastInset(u, u.topInset()),
 				u.sidebar,
-				giode.Box(giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.Inset{Top: safe.Top, Right: safe.Right, Bottom: safe.Bottom}}, page),
+				giode.Box(giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.Inset{Top: u.topInset(), Right: safe.Right, Bottom: safe.Bottom}}, page),
 			)
 		}},
 	)
 	main := giode.Box(giode.Styles{Width: -1, Height: -1}, body)
 	if u.frame != nil {
-		main = giode.Stack(giode.Styles{Width: -1, Height: -1, Wrap: giode.WrapNoWrap},
-			u.frame,
-			giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, body))
+		// Over the top of the page and sidebar, which leave room for it.
+		main = giode.Box(giode.Styles{Width: -1, Height: -1}, body,
+			giode.Box(giode.Styles{Position: giode.PositionAbsolute, Top: giode.Flush, Left: giode.Flush, Width: -1}, u.frame))
 	}
 	// Overlays (sheets, toasts) place themselves relative to where they
 	// sit, so each sits at the window's top-left, over the page: in the
@@ -175,7 +175,11 @@ func toastInset(u *UI, top int) giode.Element {
 	})
 }
 
-// frameHeight is the custom title bar's height on desktops, 0 elsewhere.
+// topInset is how far content starts below the window's top edge: clear
+// of the status bar on phones and of the traffic lights on macOS.
+func (u *UI) topInset() int { return giode.SafeArea().Top + u.frameHeight() }
+
+// frameHeight is the macOS title bar strip's height, 0 elsewhere.
 func (u *UI) frameHeight() int {
 	if u.frame == nil {
 		return 0

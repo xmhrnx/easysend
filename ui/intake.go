@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
 
 	"easysend/internal/item"
 	"easysend/ui/platform"
@@ -94,7 +95,7 @@ func (u *UI) sent(items []item.Item) {
 // pickFiles shows the file picker and adds the chosen files.
 func (u *UI) pickFiles() {
 	u.pick("files", func(ctx context.Context) ([]giode.PickedFile, error) {
-		return u.app.PickFiles(ctx, giode.PickOptions{Multiple: true})
+		return files.Pick(ctx, u.app, files.PickOptions{Multiple: true})
 	})
 }
 
@@ -102,7 +103,7 @@ func (u *UI) pickFiles() {
 // the chosen photos and videos, as their original files.
 func (u *UI) pickMedia() {
 	u.pick("photos", func(ctx context.Context) ([]giode.PickedFile, error) {
-		return u.app.PickMedia(ctx, giode.MediaOptions{})
+		return files.PickMedia(ctx, u.app, files.MediaOptions{})
 	})
 }
 
@@ -159,7 +160,7 @@ func pickedItem(f giode.PickedFile) (item.Item, error) {
 // pickFolder shows the folder picker and adds every file inside.
 func (u *UI) pickFolder() {
 	go func() {
-		dir, err := u.app.PickFolder(context.Background(), giode.FolderOptions{Title: "Choose a folder to send"})
+		dir, err := files.PickFolder(context.Background(), u.app, files.FolderOptions{Title: "Choose a folder to send"})
 		if errors.Is(err, giode.ErrCanceled) {
 			return
 		}

@@ -5,8 +5,9 @@ import (
 	"strconv"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/store"
-	"github.com/xmhrnx/giode/support"
+	"github.com/xmhrnx/giode/services/store"
+	"github.com/xmhrnx/giode/services/support"
+	"github.com/xmhrnx/giode/system/open"
 
 	"easysend/internal/diag"
 	"easysend/internal/netutil"
@@ -81,7 +82,7 @@ func (u *UI) networkLog() string {
 // openPrivacyPolicy opens the privacy policy in the browser.
 func (u *UI) openPrivacyPolicy() {
 	go func() {
-		if err := u.app.OpenURL(context.Background(), privacyURL); err != nil {
+		if err := open.URL(context.Background(), u.app, privacyURL); err != nil {
 			u.app.Post(func() { u.toast(giode.ToastError, "Couldn't open the privacy policy: "+err.Error()) })
 		}
 	}()

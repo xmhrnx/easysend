@@ -9,7 +9,8 @@ import (
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/scroll"
+	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/ui/components/scroll"
 
 	"easysend/internal/engine"
 	"easysend/ui/platform"
@@ -40,7 +41,7 @@ func (s *syncScreen) addFolder() {
 		return
 	}
 	go func() {
-		dir, err := s.u.app.PickFolder(context.Background(), giode.FolderOptions{Title: "Choose a folder to sync"})
+		dir, err := files.PickFolder(context.Background(), s.u.app, files.FolderOptions{Title: "Choose a folder to sync"})
 		if errors.Is(err, giode.ErrCanceled) {
 			return
 		}

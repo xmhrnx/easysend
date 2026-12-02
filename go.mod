@@ -7,7 +7,7 @@ require (
 	github.com/pion/webrtc/v4 v4.2.29
 	github.com/psanford/wormhole-william v1.0.8
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
-	github.com/xmhrnx/giode v1.0.25-alpha.1
+	github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261202151401-3df05f786ee4
 	golang.org/x/net v0.62.0
 	golang.org/x/sys v0.49.0
 	nhooyr.io/websocket v1.8.17

@@ -4,7 +4,7 @@ import (
 	"embed"
 
 	"github.com/xmhrnx/giode"
-	prop "github.com/xmhrnx/giode/styles/properties"
+	prop "github.com/xmhrnx/giode/ui/styles/properties"
 )
 
 //go:embed icons

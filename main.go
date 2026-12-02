@@ -12,7 +12,9 @@ import (
 	"sync/atomic"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/crash"
+	"github.com/xmhrnx/giode/system/crash"
+	"github.com/xmhrnx/giode/system/notification"
+	"github.com/xmhrnx/giode/system/power"
 
 	"easysend/assets"
 	"easysend/internal/engine"
@@ -58,8 +60,8 @@ func main() {
 		MinSize:        image.Pt(380, 560),
 		Resizable:      true,
 		Center:         true,
-		Frameless:      platform.IsDesktop, // the UI draws its own title bar
-		EdgeToEdge:     true,               // pages run under the system bars; the tab bar floats (ui.View)
+		NativeFrame:    ui.NativeFrame(), // the system's frame, in the app's colors
+		EdgeToEdge:     true,             // pages run under the system bars; the tab bar floats (ui.View)
 		Icon:           assets.Icon,
 		Background:     "theme.background",
 		StatusBar:      "theme.background",
@@ -82,7 +84,7 @@ func main() {
 			// iOS gives a backgrounded app about 30 seconds; KeepAlive
 			// asks for them, so a device picked just now can still send.
 			if runtime.GOOS == "ios" {
-				if release, err := app.KeepAlive("Receiving"); err == nil {
+				if release, err := power.KeepAlive(app, "Receiving"); err == nil {
 					iosGrace.Store(&release)
 				}
 			}
@@ -120,7 +122,7 @@ func main() {
 					if !inBackground.Load() && app.WindowVisible() && (!platform.IsDesktop || app.Focused()) {
 						return
 					}
-					if err := app.Notify(title, body); err != nil {
+					if err := notification.Notify(app, title, body); err != nil {
 						log.Printf("notify: %v", err)
 					}
 				},
@@ -137,7 +139,7 @@ func main() {
 			// prompt can show: ask now, while EasySend is on screen. It
 			// also lets Android show the "ready to receive" notification.
 			if !platform.IsDesktop && eng.Settings.Get().Notifications {
-				go func() { _, _ = app.RequestNotificationPermission(context.Background()) }()
+				go func() { _, _ = notification.RequestPermission(context.Background(), app) }()
 			}
 			if platform.IsDesktop && platform.Profile() == "" {
 				if err := app.InstallContextActions(); err != nil {

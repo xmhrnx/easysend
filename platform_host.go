@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/device"
+	"github.com/xmhrnx/giode/system/files"
 
 	"easysend/ui/platform"
 )
@@ -15,13 +17,13 @@ func publisher(app *giode.App) func(context.Context, string) (string, error) {
 		return nil
 	}
 	return func(ctx context.Context, path string) (string, error) {
-		return app.SaveToDownloads(ctx, path, "EasySend")
+		return files.SaveToDownloads(ctx, app, path, "EasySend")
 	}
 }
 
 // deviceModel names the hardware for other devices' lists.
 func deviceModel() string {
-	d := giode.Device()
+	d := device.Get()
 	if d.Model != "" {
 		return d.Model
 	}

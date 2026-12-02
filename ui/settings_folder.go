@@ -5,13 +5,14 @@ import (
 	"errors"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
 
 	"easysend/internal/settings"
 )
 
 func (s *settingsScreen) pickFolder() {
 	go func() {
-		dir, err := s.u.app.PickFolder(context.Background(), giode.FolderOptions{Title: "Where should received files go?", Directory: s.u.eng.Settings.Get().DownloadDir})
+		dir, err := files.PickFolder(context.Background(), s.u.app, files.FolderOptions{Title: "Where should received files go?", Directory: s.u.eng.Settings.Get().DownloadDir})
 		if errors.Is(err, giode.ErrCanceled) {
 			return
 		}

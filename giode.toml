@@ -64,6 +64,16 @@ local_network = "EasySend finds nearby devices and exchanges files with them on 
 ITSAppUsesNonExemptEncryption = false  # as on iOS
 LSApplicationCategoryType = "public.app-category.utilities"   # the Mac App Store requires it
 
+[macos.dmg]                       # the window the disk image opens in
+background = "assets/dmg-background.png"
+background_2x = "assets/dmg-background@2x.png"
+window_size = [660, 400]
+icon_size = 112
+text_size = 13
+app_position = [180, 200]         # centered in the background's left slot
+applications_position = [480, 200]
+volume_name = "EasySend"
+
 [macos.store]                     # giode build mas; CI takes the profile from MACOS_PROFILE_BASE64
 entitlements = ["network.client", "network.server", "files.user-selected.read-write", "files.downloads.read-write"]
 
@@ -95,6 +105,12 @@ arch = "amd64"
 desktop_shortcut = true
 firewall = true              # let phones and browsers on the local network reach EasySend
 firewall_public = true       # also on networks Windows marks Public (many home Wi-Fi)
+welcome_image = "assets/installer-side.png"   # 164x314, beside the welcome and finish pages
+header_image = "assets/installer-header.png"  # 150x57, top right of the other pages
+welcome_title = "Welcome to EasySend"
+welcome_text = "EasySend sends files, folders and text between your devices: nearby, over the internet, or to anyone with a browser.\n\nIt takes a few seconds to install."
+finish_title = "EasySend is ready"
+finish_text = "Open it on your other devices too, and they'll find each other on the same Wi-Fi. EasySend is in the Start menu and on your desktop."
 
 [windows.msix]                    # Microsoft Store: Partner Center → EasySend → Product identity
 identity_name = "MehranZahir.EasySend"
@@ -137,7 +153,7 @@ folders = true
 # rerun `giode ci -f` after changing it). Builds only when a GitHub release
 # is published, and attaches the packages to that release. After
 # regenerating, redo two edits by hand: pin the CLI
-# (giode-cli/cmd/giode@v0.1.35-alpha.1, not @latest) and use
+# (giode-cli/cmd/giode@v0.1.39-alpha.1, not @latest) and use
 # go-version-file: go.mod instead of go-version: stable.
 [ci]
 trigger = "release"

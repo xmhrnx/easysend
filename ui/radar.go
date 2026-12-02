@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/kit"
-	prop "github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/components/kit"
+	prop "github.com/xmhrnx/giode/ui/styles/properties"
 
 	"easysend/ui/platform"
 )

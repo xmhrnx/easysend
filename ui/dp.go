@@ -1,6 +1,6 @@
 package ui
 
-import prop "github.com/xmhrnx/giode/styles/properties"
+import prop "github.com/xmhrnx/giode/ui/styles/properties"
 
 func dpW(v int) prop.Width  { return prop.Width(v) }
 func dpH(v int) prop.Height { return prop.Height(v) }
