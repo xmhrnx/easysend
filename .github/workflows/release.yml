@@ -6,6 +6,9 @@ name: release
 on:
   release:
     types: [published]
+  # By hand, for a release whose publish didn't start a build:
+  # Actions → release → Run workflow, with the release's tag as the ref.
+  workflow_dispatch:
 
 permissions:
   contents: write

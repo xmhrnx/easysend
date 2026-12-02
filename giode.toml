@@ -158,4 +158,4 @@ folders = true
 [ci]
 trigger = "release"
 test = ""                         # no test job: go vet and go test run before each push, not on release
-dispatch = false
+dispatch = true                   # also Actions → release → Run workflow, on a release's tag
