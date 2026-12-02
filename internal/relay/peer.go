@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -27,8 +28,12 @@ type peer struct {
 
 	mu      sync.Mutex
 	pending []webrtc.ICECandidateInit // candidates before the offer
-	isUp    atomic.Bool
-	ended   atomic.Bool
+	// answered is set once the answer went out; this device's candidates
+	// wait for it, so the browser never gets one before the answer.
+	answered bool
+	outgoing []webrtc.ICECandidateInit
+	isUp     atomic.Bool
+	ended    atomic.Bool
 }
 
 // signal is the connection details a browser sends: its offer and its
@@ -49,8 +54,19 @@ func newPeer(ctx context.Context, shares Shares, send func(any)) (*peer, error) 
 		if c == nil {
 			return
 		}
+		diag.Logf("relay: offering a %s route", c.Typ)
 		init := c.ToJSON()
+		p.mu.Lock()
+		if !p.answered {
+			p.outgoing = append(p.outgoing, init)
+			p.mu.Unlock()
+			return
+		}
+		p.mu.Unlock()
 		send(signal{T: "ice", C: &init})
+	})
+	pc.OnICEConnectionStateChange(func(s webrtc.ICEConnectionState) {
+		diag.Logf("relay: browser connection %s", s)
 	})
 	pc.OnConnectionStateChange(func(s webrtc.PeerConnectionState) {
 		switch s {
@@ -112,15 +128,25 @@ func (p *peer) signal(raw json.RawMessage) {
 		}
 		p.send(signal{T: "answer", SDP: answer.SDP})
 		p.mu.Lock()
+		p.answered = true
+		outgoing := p.outgoing
+		p.outgoing = nil
 		pending := p.pending
 		p.pending = nil
 		p.mu.Unlock()
+		for _, c := range outgoing {
+			c := c
+			p.send(signal{T: "ice", C: &c})
+		}
 		for _, c := range pending {
 			_ = p.pc.AddICECandidate(c)
 		}
 	case "ice":
 		if s.C == nil {
 			return
+		}
+		if f := strings.Fields(s.C.Candidate); len(f) > 7 {
+			diag.Logf("relay: the browser offers a %s route", f[7])
 		}
 		if p.pc.RemoteDescription() == nil {
 			p.mu.Lock()
