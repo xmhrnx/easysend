@@ -3,7 +3,6 @@ package ui
 import (
 	"context"
 	"os"
-	"strconv"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
@@ -27,19 +26,19 @@ type syncCard struct {
 
 func newSyncCard(u *UI) *syncCard {
 	c := &syncCard{u: u}
-	c.invite = primaryButton("Add device", "plus", func() { u.syncDevices.open(c.f.Folder) })
-	c.open = softButton("Open", "external", c.openFolder)
-	c.now = iconAction("refresh", "Sync now", func() {
+	c.invite = primaryButton(tr("Add device"), "plus", func() { u.syncDevices.open(c.f.Folder) })
+	c.open = softButton(tr("Open"), "external", c.openFolder)
+	c.now = iconAction("refresh", tr("Sync now"), func() {
 		u.eng.SyncNow()
-		u.toast(giode.ToastInfo, "Syncing…")
+		u.toast(giode.ToastInfo, tr("Syncing…"))
 	})
-	c.stop = dangerButton("Stop syncing", "x", func() {
+	c.stop = dangerButton(tr("Stop syncing"), "x", func() {
 		f := c.f
-		u.confirm.ask("Stop syncing “"+f.Name+"”?",
-			"It stops syncing with every device. The files stay on each device, as they are now.",
-			"Stop syncing", func() {
+		u.confirm.ask(tr("Stop syncing “{folder}”?", "folder", f.Name),
+			tr("It stops syncing with every device. The files stay on each device, as they are now."),
+			tr("Stop syncing"), func() {
 				u.eng.RemoveSyncFolder(f.ID)
-				u.toast(giode.ToastSuccess, "Stopped syncing "+f.Name)
+				u.toast(giode.ToastSuccess, tr("Stopped syncing {folder}", "folder", f.Name))
 			})
 	})
 	return c
@@ -61,7 +60,7 @@ func (c *syncCard) openFolder() {
 			err = open.Folder(context.Background(), c.u.app, root)
 		}
 		if err != nil {
-			c.u.app.Post(func() { c.u.toast(giode.ToastError, "Couldn't open the folder: "+err.Error()) })
+			c.u.app.Post(func() { c.u.toast(giode.ToastError, tr("Couldn't open the folder: {error}", "error", err.Error())) })
 		}
 	}()
 }
@@ -73,47 +72,47 @@ func (c *syncCard) status() (string, string) {
 	case st.Err != "":
 		return st.Err, "theme.danger"
 	case st.Syncing && st.Total > 0:
-		return "Syncing " + strconv.Itoa(st.Done) + " of " + plural(st.Total, "file", "files"), "theme.primary"
+		return tr("Syncing {done} of {total}", "done", st.Done, "total", count("files", st.Total)), "theme.primary"
 	case st.Syncing:
-		return "Checking for changes…", "theme.muted"
+		return tr("Checking for changes…"), "theme.muted"
 	case len(c.f.Peers) == 0:
-		return "Not shared with any device yet", "theme.muted"
+		return tr("Not shared with any device yet"), "theme.muted"
 	}
 	for _, p := range c.f.Peers {
 		if ps := st.Peers[p.FP]; ps.Err != "" {
-			return "Couldn't sync everything with " + c.u.syncDeviceName(p), "theme.danger"
+			return tr("Couldn't sync everything with {name}", "name", c.u.syncDeviceName(p)), "theme.danger"
 		}
 	}
 	if st.LastSync.IsZero() {
-		return "Waiting to sync", "theme.muted"
+		return tr("Waiting to sync"), "theme.muted"
 	}
-	return "Up to date · checked " + timeAgo(st.LastSync), "theme.success"
+	return tr("Up to date · checked {when}", "when", timeAgo(st.LastSync)), "theme.success"
 }
 
 func (c *syncCard) peerRow(p engine.SyncPeer) giode.Element {
 	f := c.f
 	name := c.u.syncDeviceName(p)
 	ps := f.Status.Peers[p.FP]
-	dot, sub := "theme.muted", "Offline — syncs when it's back"
+	dot, sub := "theme.muted", tr("Offline — syncs when it's back")
 	switch {
 	case ps.Err != "":
 		dot, sub = "theme.danger", ps.Err
 	case ps.Online && !ps.LastSync.IsZero():
-		dot, sub = "theme.success", "Synced "+timeAgo(ps.LastSync)
+		dot, sub = "theme.success", tr("Synced {when}", "when", timeAgo(ps.LastSync))
 	case ps.Online:
-		dot, sub = "theme.success", "Online"
+		dot, sub = "theme.success", tr("Online")
 	case f.Status.LastSync.IsZero():
-		sub = "Looking for it…"
+		sub = tr("Looking for it…")
 	}
 	remove := giode.Keyed("syncpeer", f.ID+p.FP, func() *iconbutton.Button {
-		return iconAction("x", "Stop syncing with this device", nil)
+		return iconAction("x", tr("Stop syncing with this device"), nil)
 	})
 	remove.OnClick(func() {
-		c.u.confirm.ask("Stop syncing with "+name+"?",
-			"“"+f.Name+"” stops syncing with "+name+". The files stay on both devices.",
-			"Stop", func() {
+		c.u.confirm.ask(tr("Stop syncing with {name}?", "name", name),
+			tr("“{folder}” stops syncing with {name}. The files stay on both devices.", "folder", f.Name, "name", name),
+			tr("Stop"), func() {
 				c.u.eng.StopSyncWith(f.ID, p.FP)
-				c.u.toast(giode.ToastSuccess, "Stopped syncing with "+name)
+				c.u.toast(giode.ToastSuccess, tr("Stopped syncing with {name}", "name", name))
 			})
 	})
 	return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
@@ -129,7 +128,7 @@ func (c *syncCard) peerRow(p engine.SyncPeer) giode.Element {
 func (c *syncCard) content() giode.Element {
 	f := c.f
 	status, color := c.status()
-	size := plural(f.Status.Files, "file", "files") + " · " + item.HumanSize(f.Status.Bytes)
+	size := count("files", f.Status.Files) + " · " + item.HumanSize(f.Status.Bytes)
 	head := giode.Row(giode.Styles{Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
 		tile("folder", 44, "theme.primary"),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 3},
@@ -147,10 +146,10 @@ func (c *syncCard) content() giode.Element {
 		peers = append(peers, c.peerRow(p))
 	}
 	if len(peers) == 0 {
-		peers = append(peers, giode.Text("Add the devices this folder should be on. Each one is asked first.", stMuted))
+		peers = append(peers, giode.Text(tr("Add the devices this folder should be on. Each one is asked first."), stMuted))
 	}
 	devices := giode.Stack(giode.Styles{Width: -1, Gap: 12, Padding: giode.UniformInset(14), BorderRadius: 14, BorderWidth: 1, BorderColor: "theme.border"},
-		append([]giode.Element{giode.Text("Devices", stOverline)}, peers...)...)
+		append([]giode.Element{giode.Text(tr("Devices"), stOverline)}, peers...)...)
 	actions := []giode.Element{c.invite}
 	if platform.CanOpenFolders {
 		actions = append(actions, c.open)

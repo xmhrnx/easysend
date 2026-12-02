@@ -85,7 +85,7 @@ func (u *UI) dropEmptyGroups() {
 }
 
 // groupName names group i for the user.
-func groupName(i int) string { return "Group " + strconv.Itoa(i+1) }
+func groupName(i int) string { return tr("Group {n}", "n", i+1) }
 
 // groupTabs are the groups, to switch between, and the button for a new
 // one. Nothing to show for one group: it's just the send list.

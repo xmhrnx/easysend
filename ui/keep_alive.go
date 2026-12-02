@@ -56,7 +56,7 @@ func (u *UI) KeepAliveWhileTransferring(stop <-chan struct{}) {
 		want := runtime.GOOS == "android" && u.ReceivesInBackground()
 		switch {
 		case want && ready == nil:
-			r, err := power.KeepAlive(u.app, "Ready to receive from nearby devices")
+			r, err := power.KeepAlive(u.app, tr("Ready to receive from nearby devices"))
 			if err != nil {
 				log.Printf("keep alive: %v", err)
 			} else {
@@ -75,7 +75,7 @@ func (u *UI) KeepAliveWhileTransferring(stop <-chan struct{}) {
 		}
 		switch {
 		case active && release == nil:
-			r, err := power.KeepAlive(u.app, "Transferring files")
+			r, err := power.KeepAlive(u.app, tr("Transferring files"))
 			if err != nil {
 				log.Printf("keep alive: %v", err)
 				continue

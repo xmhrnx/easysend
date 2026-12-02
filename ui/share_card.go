@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"strconv"
-
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/components/segmented"
@@ -23,9 +21,9 @@ type shareCard struct {
 func (u *UI) shareCardFor(v engine.ShareView) *shareCard {
 	c := giode.Keyed("share", v.Token, func() *shareCard {
 		c := &shareCard{u: u}
-		c.where = giode.Input.Segmented("Same Wi-Fi", "Anywhere").Icons(icon("wifi", 15, ""), icon("globe", 15, ""))
-		c.copy = softButton("Copy link", "copy", func() { u.copy(c.url(), "Link") })
-		c.stop = dangerButton("Stop sharing", "x", func() { u.eng.StopShare(c.v.Token) })
+		c.where = giode.Input.Segmented(tr("Same Wi-Fi"), tr("Anywhere")).Icons(icon("wifi", 15, ""), icon("globe", 15, ""))
+		c.copy = softButton(tr("Copy link"), "copy", func() { u.copy(c.url(), tr("Link")) })
+		c.stop = dangerButton(tr("Stop sharing"), "x", func() { u.eng.StopShare(c.v.Token) })
 		return c
 	})
 	c.v = v
@@ -47,38 +45,38 @@ func (c *shareCard) url() string {
 // how says in a sentence how the chosen link works.
 func (c *shareCard) how() string {
 	if c.anywhere() {
-		return "Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections."
+		return tr("Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.")
 	}
-	return "For people on the same Wi-Fi as you. The fastest way."
+	return tr("For people on the same Wi-Fi as you. The fastest way.")
 }
 
 func (c *shareCard) details() string {
 	v := c.v
-	s := plural(len(v.Items), "item", "items") + " · " + item.HumanSize(v.Size())
+	s := count("items", len(v.Items)) + " · " + item.HumanSize(v.Size())
 	if v.MaxDownloads > 0 {
-		s += " · " + strconv.Itoa(v.Downloads) + "/" + strconv.Itoa(v.MaxDownloads) + " downloads"
+		s += " · " + tr("{done}/{max} downloads", "done", v.Downloads, "max", v.MaxDownloads)
 	} else {
 		if v.Downloads == 0 {
-			s += " · not downloaded yet"
+			s += " · " + tr("not downloaded yet")
 		} else {
-			s += " · downloaded " + plural(v.Downloads, "time", "times")
+			s += " · " + count("downloaded_times", v.Downloads)
 		}
 	}
 	if !v.Expires.IsZero() {
-		s += " · stops " + v.Expires.Format("Jan 2, 15:04")
+		s += " · " + tr("stops {when}", "when", dateTime(v.Expires))
 	}
 	return s
 }
 
 func (c *shareCard) Layout(gtx layout.Context) layout.Dimensions {
 	v := c.v
-	status := chip("Ready to scan", "theme.success")
+	status := chip(tr("Ready to scan"), "theme.success")
 	if v.Expired() {
-		status = chip("Ended", "theme.muted")
+		status = chip(tr("Ended"), "theme.muted")
 	}
 	tags := []giode.Element{status}
 	if v.PIN != "" {
-		tags = append(tags, chip("PIN "+v.PIN, "theme.warning"))
+		tags = append(tags, chip(tr("PIN {pin}", "pin", v.PIN), "theme.warning"))
 	}
 	left := []giode.Element{
 		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, tags...),
@@ -102,7 +100,7 @@ func (c *shareCard) Layout(gtx layout.Context) layout.Dimensions {
 		code = giode.Box(giode.Styles{Width: 168, Height: 168, BorderRadius: 16, Background: colSurface2, Align: giode.AlignCenter, Justify: giode.JustifyCenter},
 			giode.Stack(giode.Styles{Gap: 10, Align: giode.AlignCenter},
 				giode.Spinner(giode.Styles{Width: 22, Height: 22, Color: "theme.primary"}),
-				giode.Text("Getting the link ready…", stSmall)))
+				giode.Text(tr("Getting the link ready…"), stSmall)))
 		left = append(left, giode.Row(giode.Styles{Gap: 10}, c.stop))
 	}
 	info := giode.Stack(giode.Styles{Gap: 10, FlexGrow: 1, MinWidth: 240}, left...)

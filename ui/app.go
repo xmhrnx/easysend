@@ -54,6 +54,7 @@ type UI struct {
 	pin      *pinDialog
 	compose  *composeDialog
 	address  *addressDialog
+	language *languageDialog
 	// Folder sync's sheets.
 	newFolder   *newFolderDialog
 	syncDevices *syncDevicesDialog
@@ -69,6 +70,14 @@ func New(app *giode.App, eng *engine.Engine) *UI {
 		u.logo = img
 	}
 	u.toasts = giode.Toaster().Placement(giode.ToastTopCenter).Max(3)
+	u.build()
+	u.ApplyTheme()
+	return u
+}
+
+// build creates the screens and dialogs. Their labels are fixed when
+// they are created, so changing the language builds them again.
+func (u *UI) build() {
 	u.help = newSupport(u)
 	if platform.IsDesktop {
 		u.frame = newWindowFrame(u)
@@ -84,11 +93,20 @@ func New(app *giode.App, eng *engine.Engine) *UI {
 	u.pin = newPINDialog(u)
 	u.compose = newComposeDialog(u)
 	u.address = newAddressDialog(u)
+	u.language = newLanguageDialog(u)
 	u.newFolder = newNewFolderDialog(u)
 	u.syncDevices = newSyncDevicesDialog(u)
 	u.confirm = newConfirmDialog()
-	u.ApplyTheme()
-	return u
+}
+
+// SetLanguage switches the interface to a language code ("" for the
+// system's) and builds the labels again.
+func (u *UI) SetLanguage(code string) {
+	ApplyLanguage(code)
+	giode.AfterLayout(func() {
+		u.build()
+		u.refreshTrayMenu()
+	})
 }
 
 // ApplyTheme applies the theme settings.
@@ -103,7 +121,7 @@ func (u *UI) ApplyTheme() {
 // View is the root view, run every frame.
 func (u *UI) View() giode.Element {
 	page := u.page()
-	overlays := []giode.Element{u.incoming, u.pin, u.compose, u.address, u.newFolder, u.syncDevices, u.confirm, u.help, u.toasts}
+	overlays := []giode.Element{u.incoming, u.pin, u.compose, u.address, u.language, u.newFolder, u.syncDevices, u.confirm, u.help, u.toasts}
 	// The app is drawn edge to edge (Config.EdgeToEdge): the page runs
 	// under the status bar and home indicator, padded clear of them, and
 	// on phones the tab bar floats over it.

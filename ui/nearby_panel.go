@@ -19,8 +19,8 @@ type nearbyPanel struct {
 func newNearbyPanel(u *UI) *nearbyPanel {
 	return &nearbyPanel{
 		u:       u,
-		refresh: iconAction("refresh", "Look again", u.eng.Refresh),
-		addIP:   softButton("Add by IP", "plus", func() { u.address.open() }),
+		refresh: iconAction("refresh", tr("Look again"), u.eng.Refresh),
+		addIP:   softButton(tr("Add by IP"), "plus", func() { u.address.open() }),
 	}
 }
 
@@ -32,13 +32,13 @@ func (n *nearbyPanel) Layout(gtx layout.Context) layout.Dimensions {
 	} else {
 		trailing = append(trailing, n.refresh)
 	}
-	head := sectionTitle("Nearby devices", trailing...)
+	head := sectionTitle(tr("Nearby devices"), trailing...)
 	if len(peers) == 0 {
 		return card(giode.Styles{Align: giode.AlignCenter, Gap: 6},
 			head,
 			n.u.radar(compactOr(150, 200), "wifi"),
-			giode.Text("Looking for devices on your network…", stStrong),
-			giode.Text("Open EasySend or LocalSend on the other device and connect both to the same Wi-Fi.", giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}),
+			giode.Text(tr("Looking for devices on your network…"), stStrong),
+			giode.Text(tr("Open EasySend or LocalSend on the other device and connect both to the same Wi-Fi."), giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}),
 			giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Top: 10}}, n.u.vpnNote()),
 		).Layout(gtx)
 	}
@@ -46,9 +46,9 @@ func (n *nearbyPanel) Layout(gtx layout.Context) layout.Dimensions {
 	for i, p := range peers {
 		cards[i] = n.u.deviceCardFor(p)
 	}
-	hint := "Tap a device to send"
+	hint := tr("Tap a device to send")
 	if len(n.u.items) == 0 {
-		hint = "Choose something to send, then tap a device"
+		hint = tr("Choose something to send, then tap a device")
 	}
 	return card(giode.Styles{},
 		head,
@@ -60,7 +60,7 @@ func (n *nearbyPanel) Layout(gtx layout.Context) layout.Dimensions {
 // sendTo sends the selection to a nearby device.
 func (u *UI) sendTo(p engine.Peer) {
 	if len(u.items) == 0 {
-		u.toast(giode.ToastInfo, "Choose something to send first")
+		u.toast(giode.ToastInfo, tr("Choose something to send first"))
 		return
 	}
 	items := append([]item.Item(nil), u.items...)
@@ -70,5 +70,5 @@ func (u *UI) sendTo(p engine.Peer) {
 	if u.groupCount() > 1 {
 		what = groupName(u.group) + ": "
 	}
-	u.toast(giode.ToastInfo, what+"Waiting for "+p.Alias+" to accept…")
+	u.toast(giode.ToastInfo, what+tr("Waiting for {name} to accept…", "name", p.Alias))
 }

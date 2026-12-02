@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/xmhrnx/giode/ui/i18n"
+
 	"easysend/internal/foldersync"
 	"easysend/internal/item"
 	"easysend/internal/localsend"
@@ -83,7 +85,7 @@ func (e *Engine) onSyncInvite(ctx context.Context, inv foldersync.Invite) (strin
 		sender = localsend.Device{Info: localsend.Info{Alias: inv.From, Fingerprint: inv.FP}}
 	}
 	if sender.Alias == "" {
-		sender.Alias = "A device"
+		sender.Alias = i18n.Intl("A device")
 	}
 	req := &Request{
 		ID: item.NewID(), Sender: sender, Received: time.Now(), answer: make(chan bool, 1),
@@ -94,7 +96,7 @@ func (e *Engine) onSyncInvite(ctx context.Context, inv foldersync.Invite) (strin
 			req.SyncRoot = f.Root // already synced here, with other devices
 		}
 	}
-	if !e.ask(ctx, req, sender.Alias+" wants to sync a folder", fmt.Sprintf("%q, kept in sync on both devices", inv.Name)) {
+	if !e.ask(ctx, req, i18n.Intl("{name} wants to sync a folder", "name", sender.Alias), i18n.Intl("“{folder}”, kept in sync on both devices", "folder", inv.Name)) {
 		return "", false
 	}
 	e.mu.Lock()

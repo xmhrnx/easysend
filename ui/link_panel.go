@@ -30,48 +30,48 @@ type linkPanel struct {
 var expiryChoices = []struct {
 	label string
 	d     time.Duration
-}{{"1 hour", time.Hour}, {"24 hours", 24 * time.Hour}, {"7 days", 7 * 24 * time.Hour}, {"Never", 0}}
+}{{"expires.1h", time.Hour}, {"expires.24h", 24 * time.Hour}, {"expires.7d", 7 * 24 * time.Hour}, {"expires.never", 0}}
 
 var limitChoices = []struct {
 	label string
 	n     int
-}{{"Unlimited", 0}, {"1 download", 1}, {"5 downloads", 5}, {"10 downloads", 10}}
+}{{"limit.unlimited", 0}, {"limit.1", 1}, {"limit.5", 5}, {"limit.10", 10}}
 
 func newLinkPanel(u *UI) *linkPanel {
 	p := &linkPanel{u: u}
 	sel := giode.Styles{Background: colSurface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text", Width: 160}
 	var exp, lim []string
 	for _, c := range expiryChoices {
-		exp = append(exp, c.label)
+		exp = append(exp, tr(c.label))
 	}
 	for _, c := range limitChoices {
-		lim = append(lim, c.label)
+		lim = append(lim, tr(c.label))
 	}
 	p.expiry = giode.Input.Select(sel, exp...)
 	p.expiry.SetSelected(1)
 	p.limit = giode.Input.Select(sel, lim...)
 	p.lock = newSwitch("", giode.Styles{})
-	p.pin = giode.Input.Text("PIN", giode.Styles{Width: 110, Background: colSurface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"}).Keyboard(giode.KeyboardNumeric)
-	p.create = primaryButton("Make QR code", "qr", p.start)
-	p.more = softButton("Options", "settings", func() { p.showMore = !p.showMore })
+	p.pin = giode.Input.Text(tr("PIN"), giode.Styles{Width: 110, Background: colSurface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"}).Keyboard(giode.KeyboardNumeric)
+	p.create = primaryButton(tr("Make QR code"), "qr", p.start)
+	p.more = softButton(tr("Options"), "settings", func() { p.showMore = !p.showMore })
 	return p
 }
 
 func (p *linkPanel) start() {
 	if len(p.u.items) == 0 {
-		p.u.toast(giode.ToastInfo, "Choose something to send first")
+		p.u.toast(giode.ToastInfo, tr("Choose something to send first"))
 		return
 	}
 	o := engine.ShareOptions{Expires: expiryChoices[p.expiry.Selected()].d, MaxDownloads: limitChoices[p.limit.Selected()].n}
 	if p.lock.Checked() {
 		o.PIN = p.pin.Text()
 		if o.PIN == "" {
-			p.u.toast(giode.ToastWarning, "Enter a PIN or turn the lock off")
+			p.u.toast(giode.ToastWarning, tr("Enter a PIN or turn the lock off"))
 			return
 		}
 	}
 	p.u.eng.CreateShare(append([]item.Item(nil), p.u.items...), o)
-	p.u.toast(giode.ToastSuccess, "Ready: scan the code to download")
+	p.u.toast(giode.ToastSuccess, tr("Ready: scan the code to download"))
 }
 
 func option(label string, el giode.Element) giode.Element {
@@ -83,8 +83,8 @@ func (p *linkPanel) Layout(gtx layout.Context) layout.Dimensions {
 		giode.Row(giode.Styles{Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
 			tile("qr", 44, "theme.primary"),
 			giode.Stack(giode.Styles{Gap: 4, FlexGrow: 1},
-				giode.Text("Share with a QR code", stHeading),
-				giode.Text("Anyone can scan the code with their phone camera and download, on the same Wi-Fi as you or anywhere else. They don't need the app.", stMuted),
+				giode.Text(tr("Share with a QR code"), stHeading),
+				giode.Text(tr("Anyone can scan the code with their phone camera and download, on the same Wi-Fi as you or anywhere else. They don't need the app."), stMuted),
 			),
 		),
 		giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter}, p.create, p.more),
@@ -95,9 +95,9 @@ func (p *linkPanel) Layout(gtx layout.Context) layout.Dimensions {
 			lockRow = append(lockRow, p.pin)
 		}
 		head = append(head, giode.Row(giode.Styles{Gap: 18, Align: giode.AlignEnd, Width: -1},
-			option("Stops working after", p.expiry),
-			option("Downloads", p.limit),
-			option("Ask for a PIN", giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter, Height: 40}, lockRow...)),
+			option(tr("Stops working after"), p.expiry),
+			option(tr("Downloads"), p.limit),
+			option(tr("Ask for a PIN"), giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter, Height: 40}, lockRow...)),
 		))
 	}
 	head = append(head, p.u.vpnNote())

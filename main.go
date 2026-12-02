@@ -19,6 +19,7 @@ import (
 	"easysend/assets"
 	"easysend/internal/engine"
 	"easysend/internal/settings"
+	"easysend/locales"
 	"easysend/ui"
 	"easysend/ui/platform"
 )
@@ -55,7 +56,11 @@ func main() {
 		u   *ui.UI
 	)
 	app = giode.New(giode.Config{
-		Title:          "EasySend",
+		Title: "EasySend",
+		Intl:  &giode.IntlOptions{FS: locales.FS, Dir: ".", Fallback: "en"},
+		// The saved language: giode.New sets the locale itself (to the
+		// system's when this is empty), so setting it before New was lost.
+		Locale:         s.Language,
 		Size:           image.Pt(1180, 800),
 		MinSize:        image.Pt(380, 560),
 		Resizable:      true,
@@ -84,7 +89,7 @@ func main() {
 			// iOS gives a backgrounded app about 30 seconds; KeepAlive
 			// asks for them, so a device picked just now can still send.
 			if runtime.GOOS == "ios" {
-				if release, err := power.KeepAlive(app, "Receiving"); err == nil {
+				if release, err := power.KeepAlive(app, giode.Intl("Receiving")); err == nil {
 					iosGrace.Store(&release)
 				}
 			}
@@ -101,7 +106,7 @@ func main() {
 			}
 		},
 		ContextActions: []giode.ContextAction{
-			{ID: "send", Label: "Send with EasySend", Files: true, Folders: true},
+			{ID: "send", Label: giode.Intl("Send with EasySend"), Files: true, Folders: true},
 		},
 		OnContextAction:     func(_ string, paths []string) { u.AddPaths(paths) },
 		OnFileDrop:          func(paths []string) { u.AddPaths(paths) },

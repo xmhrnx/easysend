@@ -27,11 +27,11 @@ type newFolderDialog struct {
 
 func newNewFolderDialog(u *UI) *newFolderDialog {
 	d := &newFolderDialog{u: u}
-	d.name = giode.Input.Text("Photos, Work, Notes…", giode.Styles{Background: colSurface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}).
+	d.name = giode.Input.Text(tr("Photos, Work, Notes…"), giode.Styles{Background: colSurface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}).
 		Submit(func(string) { d.submit() })
-	d.create = sheetPrimary("Create", "plus", d.submit)
-	d.cancel = sheetSecondary("Cancel", func() { d.isOpen = false })
-	d.sheet = newSheet(&d.isOpen, "New synced folder", d.content, func() giode.Element { return sheetActions(d.cancel, d.create) })
+	d.create = sheetPrimary(tr("Create"), "plus", d.submit)
+	d.cancel = sheetSecondary(tr("Cancel"), func() { d.isOpen = false })
+	d.sheet = newSheet(&d.isOpen, tr("New synced folder"), d.content, func() giode.Element { return sheetActions(d.cancel, d.create) })
 	return d
 }
 
@@ -52,7 +52,7 @@ func (d *newFolderDialog) submit() {
 
 func (d *newFolderDialog) content() giode.Element {
 	return giode.Stack(giode.Styles{Gap: 14, Width: -1},
-		giode.Text("A new folder in EasySend's folder, kept in sync with the devices you choose next. Add files to it from the Files app or by receiving them.", stMuted),
+		giode.Text(tr("A new folder in EasySend's folder, kept in sync with the devices you choose next. Add files to it from the Files app or by receiving them."), stMuted),
 		d.name,
 	)
 }
@@ -73,8 +73,8 @@ type syncDevicesDialog struct {
 
 func newSyncDevicesDialog(u *UI) *syncDevicesDialog {
 	d := &syncDevicesDialog{u: u, waiting: map[string]bool{}}
-	d.done = sheetSecondary("Done", func() { d.isOpen = false })
-	d.refresh = softButton("Look again", "refresh", u.eng.Refresh)
+	d.done = sheetSecondary(tr("Done"), func() { d.isOpen = false })
+	d.refresh = softButton(tr("Look again"), "refresh", u.eng.Refresh)
 	d.sheet = newSheet(&d.isOpen, "", d.content, func() giode.Element { return sheetActions(d.done) })
 	return d
 }
@@ -113,13 +113,13 @@ func (d *syncDevicesDialog) invite(p engine.Peer) {
 			delete(d.waiting, p.Fingerprint)
 			switch {
 			case err == nil:
-				d.u.toast(giode.ToastSuccess, "Syncing “"+f.Name+"” with "+p.Alias)
+				d.u.toast(giode.ToastSuccess, tr("Syncing “{folder}” with {name}", "folder", f.Name, "name", p.Alias))
 			case errors.Is(err, engine.ErrSyncDeclined):
-				d.u.toast(giode.ToastWarning, p.Alias+" declined")
+				d.u.toast(giode.ToastWarning, tr("{name} declined", "name", p.Alias))
 			case errors.Is(err, engine.ErrSyncNotSupported):
-				d.u.toast(giode.ToastError, p.Alias+" can't sync folders: it needs the latest EasySend")
+				d.u.toast(giode.ToastError, tr("{name} can't sync folders: it needs the latest EasySend", "name", p.Alias))
 			default:
-				d.u.toast(giode.ToastError, "Couldn't reach "+p.Alias+": "+err.Error())
+				d.u.toast(giode.ToastError, tr("Couldn't reach {name}: {error}", "name", p.Alias, "error", err.Error()))
 			}
 		})
 	}()
@@ -130,7 +130,7 @@ func (d *syncDevicesDialog) row(p engine.Peer) giode.Element {
 		return giode.Pressable(func(giode.PressState) giode.Element { return giode.Box(giode.Styles{}) })
 	})
 	shared, waiting := d.shared(p.Fingerprint), d.waiting[p.Fingerprint]
-	press.Label("Share with " + p.Alias).OnClick(func(giode.ClickEvent) { d.invite(p) })
+	press.Label(tr("Share with {name}", "name", p.Alias)).OnClick(func(giode.ClickEvent) { d.invite(p) })
 	press.Content(func(ps giode.PressState) giode.Element {
 		border, bg := "theme.border", "transparent"
 		switch {
@@ -143,9 +143,9 @@ func (d *syncDevicesDialog) row(p engine.Peer) giode.Element {
 		var trail giode.Element = icon("plus", 18, "theme.primary")
 		switch {
 		case shared:
-			trail = chip("Syncing", "theme.success")
+			trail = chip(tr("Syncing"), "theme.success")
 		case waiting:
-			trail = chip("Waiting for an answer…", "theme.muted")
+			trail = chip(tr("Waiting for an answer…"), "theme.muted")
 		}
 		sub := p.Model()
 		if sub == "" {
@@ -165,8 +165,8 @@ func (d *syncDevicesDialog) row(p engine.Peer) giode.Element {
 func (d *syncDevicesDialog) content() giode.Element {
 	kids := []giode.Element{
 		giode.Stack(giode.Styles{Gap: 4, Width: -1},
-			giode.Text("Share “"+d.f.Name+"”", giode.Styles{FontFamily: fontDisplay, FontWeight: giode.FontWeightBold, FontSize: 21, Color: "theme.text"}),
-			giode.Text("Choose the devices to keep it in sync with. Each one is asked to accept, and chooses where to keep it.", stMuted)),
+			giode.Text(tr("Share “{folder}”", "folder", d.f.Name), giode.Styles{FontFamily: fontDisplay, FontWeight: giode.FontWeightBold, FontSize: 21, Color: "theme.text"}),
+			giode.Text(tr("Choose the devices to keep it in sync with. Each one is asked to accept, and chooses where to keep it."), stMuted)),
 	}
 	peers := d.u.eng.Peers()
 	for _, p := range peers {
@@ -174,8 +174,8 @@ func (d *syncDevicesDialog) content() giode.Element {
 	}
 	if len(peers) == 0 {
 		kids = append(kids, card(giode.Styles{Align: giode.AlignCenter, Gap: 10},
-			giode.Text("No devices nearby", stStrong),
-			giode.Text("Open EasySend on the other device. It shows up here when it's on the same network.", giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}),
+			giode.Text(tr("No devices nearby"), stStrong),
+			giode.Text(tr("Open EasySend on the other device. It shows up here when it's on the same network."), giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}),
 			d.refresh))
 	}
 	return giode.Stack(giode.Styles{Gap: 12, Width: -1}, kids...)
@@ -200,7 +200,7 @@ func newConfirmDialog() *confirmDialog {
 			d.then()
 		}
 	}), giode.Styles{BorderColor: "theme.danger", Color: "theme.danger", BorderRadius: 12, FontSize: 14})
-	d.no = sheetSecondary("Cancel", func() { d.isOpen = false })
+	d.no = sheetSecondary(tr("Cancel"), func() { d.isOpen = false })
 	d.sheet = newSheet(&d.isOpen, "", d.content, func() giode.Element { return sheetActions(d.no, d.yes) })
 	return d
 }
