@@ -86,7 +86,18 @@ function fail(kind) {
   if (kind === "offline") state("The sender is offline", "EasySend isn't open on the device that shared this. Ask them to open it, then reload this page.");
   else if (kind === "gone") state("This link has ended", "It expired, reached its download limit, or the sender stopped sharing.");
   else if (kind === "unsupported") state("This browser can't connect", "Open the link in a recent Chrome, Safari, Firefox or Edge.");
-  else state("Couldn't connect directly", "Some networks don't allow a direct connection between devices, often mobile data or office Wi-Fi. Try another network, or ask the sender to share on the same Wi-Fi as you.");
+  else {
+    state("Couldn't connect directly", "Some networks don't allow a direct connection between devices, often mobile data or office Wi-Fi. Try another network, or ask the sender to share on the same Wi-Fi as you.");
+    card.append(el("p", {class: "size", style: "text-align:center;margin-top:14px;opacity:.75"}, diagnosis()));
+  }
+}
+// What the connection attempt found, for telling why it failed.
+const seen = {answer: false, mine: {}, theirs: {}, state: "new"};
+function count(where, c) { const t = (c && c.candidate && (c.candidate.match(/ typ (\w+)/) || [])[1]) || "?"; where[t] = (where[t] || 0) + 1; }
+function routes(m) { return Object.entries(m).map(([k, v]) => v + " " + ({host: "local", srflx: "public", prflx: "peer", relay: "relay"}[k] || k)).join(", ") || "none"; }
+function diagnosis() {
+  return "Details: " + (seen.answer ? "the sender's device answered" : "no answer from the sender's device") +
+    " · this browser's routes: " + routes(seen.mine) + " · the sender's routes: " + routes(seen.theirs) + " · " + seen.state;
 }
 function size(n) {
   const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
@@ -103,7 +114,8 @@ function connect() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/signal/" + DEV);
   const queue = [];
   const sig = m => ws.readyState === 1 ? ws.send(JSON.stringify(m)) : queue.push(m);
-  pc.onicecandidate = e => { if (e.candidate) sig({t: "ice", c: e.candidate.toJSON()}); };
+  pc.onicecandidate = e => { if (e.candidate) { count(seen.mine, e.candidate.toJSON()); sig({t: "ice", c: e.candidate.toJSON()}); } };
+  pc.oniceconnectionstatechange = () => { seen.state = "ICE " + pc.iceConnectionState; };
   pc.onconnectionstatechange = () => { if (pc.connectionState === "failed") fail("direct"); };
   ws.onopen = async () => {
     const offer = await pc.createOffer();
@@ -111,11 +123,23 @@ function connect() {
     ws.send(JSON.stringify({t: "offer", sdp: offer.sdp}));
     for (const m of queue.splice(0)) ws.send(JSON.stringify(m));
   };
+  // The sender's candidates can arrive before its answer is applied:
+  // they wait for it, rather than being added too early and lost.
+  let remoteSet = false;
+  const early = [];
+  const addCandidate = c => pc.addIceCandidate(c).catch(err => console.warn("candidate", err));
   ws.onmessage = async e => {
     const m = JSON.parse(e.data);
     if (m.t === "offline") fail("offline");
-    else if (m.t === "answer") await pc.setRemoteDescription({type: "answer", sdp: m.sdp});
-    else if (m.t === "ice" && m.c) await pc.addIceCandidate(m.c).catch(() => {});
+    else if (m.t === "answer") {
+      seen.answer = true;
+      await pc.setRemoteDescription({type: "answer", sdp: m.sdp});
+      remoteSet = true;
+      for (const c of early.splice(0)) await addCandidate(c);
+    } else if (m.t === "ice" && m.c) {
+      count(seen.theirs, m.c);
+      if (remoteSet) await addCandidate(m.c); else early.push(m.c);
+    }
   };
   ws.onerror = () => { if (!dc || dc.readyState !== "open") fail("direct"); };
   dc.onopen = () => { clearTimeout(timer); hello(); };
