@@ -6,7 +6,8 @@ import (
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/iconbutton"
+	"github.com/xmhrnx/giode/system/open"
+	"github.com/xmhrnx/giode/ui/components/iconbutton"
 
 	"easysend/internal/engine"
 	"easysend/internal/item"
@@ -56,7 +57,7 @@ func (c *syncCard) openFolder() {
 	go func() {
 		err := os.MkdirAll(root, 0o755)
 		if err == nil {
-			err = c.u.app.OpenFolder(context.Background(), root)
+			err = open.Folder(context.Background(), c.u.app, root)
 		}
 		if err != nil {
 			c.u.app.Post(func() { c.u.toast(giode.ToastError, tr("Couldn't open the folder: {error}", "error", err.Error())) })

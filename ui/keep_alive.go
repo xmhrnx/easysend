@@ -4,6 +4,8 @@ import (
 	"log"
 	"runtime"
 	"time"
+
+	"github.com/xmhrnx/giode/system/power"
 )
 
 // ReceivesInBackground says whether the app should keep receiving after
@@ -41,7 +43,7 @@ func (u *UI) KeepAliveWhileTransferring(stop <-chan struct{}) {
 		if runtime.GOOS == "ios" {
 			serving := len(u.eng.Shares()) > 0 || u.eng.Settings.Get().BrowserDrop
 			if serving != screenOn {
-				if err := u.app.KeepScreenOn(serving); err != nil {
+				if err := power.KeepScreenOn(u.app, serving); err != nil {
 					log.Printf("keep screen on: %v", err)
 				} else {
 					screenOn = serving
@@ -54,7 +56,7 @@ func (u *UI) KeepAliveWhileTransferring(stop <-chan struct{}) {
 		want := runtime.GOOS == "android" && u.ReceivesInBackground()
 		switch {
 		case want && ready == nil:
-			r, err := u.app.KeepAlive(tr("Ready to receive from nearby devices"))
+			r, err := power.KeepAlive(u.app, tr("Ready to receive from nearby devices"))
 			if err != nil {
 				log.Printf("keep alive: %v", err)
 			} else {
@@ -73,7 +75,7 @@ func (u *UI) KeepAliveWhileTransferring(stop <-chan struct{}) {
 		}
 		switch {
 		case active && release == nil:
-			r, err := u.app.KeepAlive(tr("Transferring files"))
+			r, err := power.KeepAlive(u.app, tr("Transferring files"))
 			if err != nil {
 				log.Printf("keep alive: %v", err)
 				continue

@@ -3,7 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 
 	"easysend/internal/localsend"
 	"easysend/internal/settings"

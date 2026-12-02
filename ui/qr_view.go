@@ -7,7 +7,7 @@ import (
 
 	"github.com/skip2/go-qrcode"
 	"github.com/xmhrnx/giode"
-	prop "github.com/xmhrnx/giode/styles/properties"
+	prop "github.com/xmhrnx/giode/ui/styles/properties"
 )
 
 // qrPixels is about how wide a QR code is rendered: wider than it's ever

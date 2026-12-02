@@ -75,7 +75,7 @@ func (s *sidebar) Layout(gtx layout.Context) layout.Dimensions {
 	}
 	safe := giode.SafeArea()
 	return giode.Stack(giode.Styles{Width: dpW(252 + safe.Left), Height: -1, Gap: 4, Background: "theme.surface",
-		Padding: giode.Inset{Top: 16 + safe.Top, Bottom: 16 + safe.Bottom, Left: 16 + safe.Left, Right: 16}},
+		Padding: giode.Inset{Top: 16 + s.u.topInset(), Bottom: 16 + safe.Bottom, Left: 16 + safe.Left, Right: 16}},
 		kids...,
 	).Layout(gtx)
 }

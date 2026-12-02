@@ -2,7 +2,7 @@ package engine
 
 import (
 	"context"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 	"time"
 
 	"easysend/internal/natmap"

@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/i18n"
+	"github.com/xmhrnx/giode/ui/i18n"
 )
 
 // language is a translation EasySend ships, named in its own script.

@@ -2,7 +2,7 @@ package ui
 
 import (
 	"github.com/xmhrnx/giode"
-	prop "github.com/xmhrnx/giode/styles/properties"
+	prop "github.com/xmhrnx/giode/ui/styles/properties"
 )
 
 func settingText(title, desc string) giode.Element {

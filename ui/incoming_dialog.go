@@ -6,8 +6,9 @@ import (
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/checkbox"
-	"github.com/xmhrnx/giode/components/sheet"
+	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/ui/components/checkbox"
+	"github.com/xmhrnx/giode/ui/components/sheet"
 
 	"easysend/internal/engine"
 	"easysend/internal/item"
@@ -76,7 +77,7 @@ func (d *incomingDialog) fileRow(f string, size int64) giode.Element {
 func (d *incomingDialog) pickRoot() {
 	id := d.req.ID
 	go func() {
-		dir, err := d.u.app.PickFolder(context.Background(), giode.FolderOptions{Title: tr("Where should “{folder}” be kept?", "folder", d.req.SyncFolder)})
+		dir, err := files.PickFolder(context.Background(), d.u.app, files.FolderOptions{Title: tr("Where should “{folder}” be kept?", "folder", d.req.SyncFolder)})
 		if errors.Is(err, giode.ErrCanceled) {
 			return
 		}

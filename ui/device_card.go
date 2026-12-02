@@ -3,7 +3,7 @@ package ui
 import (
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/iconbutton"
+	"github.com/xmhrnx/giode/ui/components/iconbutton"
 
 	"easysend/internal/engine"
 )

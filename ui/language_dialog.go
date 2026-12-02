@@ -3,8 +3,8 @@ package ui
 import (
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/scroll"
-	"github.com/xmhrnx/giode/components/sheet"
+	"github.com/xmhrnx/giode/ui/components/scroll"
+	"github.com/xmhrnx/giode/ui/components/sheet"
 
 	"easysend/internal/settings"
 )

@@ -4,10 +4,11 @@ import (
 	"context"
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/input"
-	"github.com/xmhrnx/giode/components/scroll"
-	"github.com/xmhrnx/giode/components/segmented"
-	"github.com/xmhrnx/giode/components/toggle"
+	"github.com/xmhrnx/giode/system/notification"
+	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/ui/components/scroll"
+	"github.com/xmhrnx/giode/ui/components/segmented"
+	"github.com/xmhrnx/giode/ui/components/toggle"
 
 	"easysend/internal/settings"
 )
@@ -134,7 +135,7 @@ func (s *settingsScreen) Layout(gtx layout.Context) layout.Dimensions { return s
 // allowNotifications asks for the system's permission when notifications
 // are turned on, and says how to allow them when the user said no before.
 func (s *settingsScreen) allowNotifications() {
-	ok, err := s.u.app.RequestNotificationPermission(context.Background())
+	ok, err := notification.RequestPermission(context.Background(), s.u.app)
 	if err == nil && !ok {
 		s.u.app.Post(func() {
 			s.u.toast(giode.ToastInfo, tr("Notifications are off for EasySend in the system settings"))
