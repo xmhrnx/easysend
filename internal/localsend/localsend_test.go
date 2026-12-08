@@ -18,7 +18,7 @@ type memSink struct {
 	done  chan error
 }
 
-func (m *memSink) Write(ctx context.Context, id string, r io.Reader) error {
+func (m *memSink) Write(_ context.Context, id string, r io.Reader) error {
 	b, err := io.ReadAll(r)
 	m.mu.Lock()
 	m.files[id] = b
@@ -42,16 +42,21 @@ func node(t *testing.T, name string, cfg Config) *Node {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { n.Close() })
+	t.Cleanup(func() {
+		if err := n.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	return n
 }
 
 func TestSendFilesAndText(t *testing.T) {
+	t.Parallel()
 	sink := &memSink{files: map[string][]byte{}, done: make(chan error, 1)}
 	var gotText string
 	recv := node(t, "Receiver", Config{
 		PIN:    func() string { return "4242" },
-		Accept: func(ctx context.Context, in Incoming) Sink { return sink },
+		Accept: func(context.Context, Incoming) Sink { return sink },
 		OnText: func(_ context.Context, from Device, text string) bool { gotText = text + "|" + from.Alias; return true },
 	})
 	send := node(t, "Sender", Config{})
@@ -78,7 +83,7 @@ func TestSendFilesAndText(t *testing.T) {
 		t.Fatalf("want PIN error, got %v", err)
 	}
 	var sent int64
-	if err := send.Send(ctx, dev, items, "4242", SendEvents{Progress: func(i int, n int64) { sent += n }}); err != nil {
+	if err := send.Send(ctx, dev, items, "4242", SendEvents{Progress: func(_ int, n int64) { sent += n }}); err != nil {
 		t.Fatal(err)
 	}
 	if err := <-sink.done; err != nil {
@@ -97,7 +102,8 @@ func TestSendFilesAndText(t *testing.T) {
 }
 
 func TestDecline(t *testing.T) {
-	recv := node(t, "R", Config{Accept: func(ctx context.Context, in Incoming) Sink { return nil }})
+	t.Parallel()
+	recv := node(t, "R", Config{Accept: func(context.Context, Incoming) Sink { return nil }})
 	send := node(t, "S", Config{})
 	ctx := context.Background()
 	dev, err := send.Register(ctx, "127.0.0.1:"+strconv.Itoa(recv.Port()), true)
@@ -115,6 +121,7 @@ func TestDecline(t *testing.T) {
 // TestResume checks a node answers on the same port after its sockets
 // are replaced, as after iOS resumes the app.
 func TestResume(t *testing.T) {
+	t.Parallel()
 	recv := node(t, "Receiver", Config{})
 	send := node(t, "Sender", Config{})
 	port := recv.Port()
@@ -133,6 +140,7 @@ func TestResume(t *testing.T) {
 // TestDeclineText checks the sender learns a declined message wasn't
 // delivered.
 func TestDeclineText(t *testing.T) {
+	t.Parallel()
 	recv := node(t, "Receiver", Config{
 		OnText: func(context.Context, Device, string) bool { return false },
 	})

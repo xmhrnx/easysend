@@ -2,6 +2,7 @@
 package netutil
 
 import (
+	"encoding/binary"
 	"fmt"
 	"net"
 	"sort"
@@ -66,34 +67,12 @@ func localNets() []net.IPNet {
 	if err != nil {
 		return assumed24(route)
 	}
-	type cand struct {
-		net   net.IPNet
-		score int
-	}
 	var cands []cand
 	for _, ifc := range ifaces {
 		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 {
 			continue
 		}
-		addrs, err := ifc.Addrs()
-		if err != nil {
-			continue
-		}
-		for _, a := range addrs {
-			ipn, ok := a.(*net.IPNet)
-			if !ok {
-				continue
-			}
-			ip := ipn.IP.To4()
-			if ip == nil || ip.IsLinkLocalUnicast() || !ip.IsPrivate() {
-				continue
-			}
-			mask := ipn.Mask
-			if len(mask) == net.IPv6len {
-				mask = mask[12:]
-			}
-			cands = append(cands, cand{net.IPNet{IP: ip, Mask: mask}, score(ifc.Name, ip, route)})
-		}
+		cands = append(cands, privateNets(ifc, route)...)
 	}
 	if len(cands) == 0 {
 		return assumed24(route)
@@ -102,6 +81,38 @@ func localNets() []net.IPNet {
 	out := make([]net.IPNet, len(cands))
 	for i, c := range cands {
 		out[i] = c.net
+	}
+	return out
+}
+
+// cand is an address found, ranked by score.
+type cand struct {
+	net   net.IPNet
+	score int
+}
+
+// privateNets lists the private IPv4 addresses of ifc, with their
+// networks.
+func privateNets(ifc net.Interface, route []net.IP) []cand {
+	addrs, err := ifc.Addrs()
+	if err != nil {
+		return nil
+	}
+	var out []cand
+	for _, a := range addrs {
+		ipn, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		ip := ipn.IP.To4()
+		if ip == nil || ip.IsLinkLocalUnicast() || !ip.IsPrivate() {
+			continue
+		}
+		mask := ipn.Mask
+		if len(mask) == net.IPv6len {
+			mask = mask[12:]
+		}
+		out = append(out, cand{net.IPNet{IP: ip, Mask: mask}, score(ifc.Name, ip, route)})
 	}
 	return out
 }
@@ -129,21 +140,27 @@ func ScanRange(n net.IPNet) net.IPNet {
 	return net.IPNet{IP: n.IP.Mask(mask), Mask: mask}
 }
 
-// Hosts lists the usable addresses of a block, without its network and
-// broadcast addresses.
+// Hosts lists the usable addresses of an IPv4 block, without its network
+// and broadcast addresses. Blocks larger than a /16, and anything not
+// IPv4, give none: ScanRange makes the blocks to pass.
 func Hosts(n net.IPNet) []net.IP {
 	base := n.IP.To4()
-	ones, _ := n.Mask.Size()
+	ones, bits := n.Mask.Size()
+	if base == nil || bits != 32 || ones < 16 {
+		return nil
+	}
 	count := uint32(1) << (32 - ones)
-	start := uint32(base[0])<<24 | uint32(base[1])<<16 | uint32(base[2])<<8 | uint32(base[3])
+	start := binary.BigEndian.Uint32(base)
 	out := make([]net.IP, 0, count)
 	for i := uint32(1); i+1 < count; i++ {
-		v := start + i
-		out = append(out, net.IPv4(byte(v>>24), byte(v>>16), byte(v>>8), byte(v)).To4())
+		ip := make(net.IP, net.IPv4len)
+		binary.BigEndian.PutUint32(ip, start+i)
+		out = append(out, ip)
 	}
 	return out
 }
 
+// PrimaryIPv4 returns the most likely LAN address, or "".
 func PrimaryIPv4() string {
 	ips := LocalIPv4()
 	if len(ips) == 0 {

@@ -8,8 +8,10 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"easysend/internal/diag"
 	"encoding/hex"
 	"encoding/pem"
+	"fmt"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -28,7 +30,10 @@ func LoadOrCreateCert(dir string) (tls.Certificate, string, error) {
 	if err != nil {
 		return tls.Certificate{}, "", err
 	}
-	serial, _ := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 62))
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 62))
+	if err != nil {
+		return tls.Certificate{}, "", fmt.Errorf("certificate serial number: %w", err)
+	}
 	tmpl := &x509.Certificate{
 		SerialNumber: serial,
 		Subject:      pkix.Name{CommonName: "EasySend", Organization: []string{"EasySend"}},
@@ -47,15 +52,26 @@ func LoadOrCreateCert(dir string) (tls.Certificate, string, error) {
 	}
 	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
-	if err := os.MkdirAll(dir, 0o700); err == nil {
-		_ = os.WriteFile(certPath, certPEM, 0o600)
-		_ = os.WriteFile(keyPath, keyPEM, 0o600)
+	// Saving is best effort: the certificate works for this run all the
+	// same, though the fingerprint other devices know changes next time.
+	if err := saveCert(dir, certPath, certPEM, keyPath, keyPEM); err != nil {
+		diag.Logf("nearby: can't save the TLS certificate: %v", err)
 	}
 	cert, err := tls.X509KeyPair(certPEM, keyPEM)
 	if err != nil {
 		return tls.Certificate{}, "", err
 	}
 	return cert, fingerprint(der), nil
+}
+
+func saveCert(dir, certPath string, certPEM []byte, keyPath string, keyPEM []byte) error {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(certPath, certPEM, 0o600); err != nil {
+		return err
+	}
+	return os.WriteFile(keyPath, keyPEM, 0o600)
 }
 
 func fingerprint(der []byte) string {

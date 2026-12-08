@@ -6,6 +6,7 @@ import (
 )
 
 func TestScore(t *testing.T) {
+	t.Parallel()
 	route := []net.IP{net.IPv4(192, 168, 1, 20)}
 	wifi := score("Wi-Fi", net.IPv4(192, 168, 1, 20), route)
 	for _, name := range []string{"VirtualBox Host-Only Network", "vEthernet (WSL)", "VMware Network Adapter VMnet8", "docker0", "tailscale0", "utun3"} {
@@ -19,6 +20,7 @@ func TestScore(t *testing.T) {
 }
 
 func TestScanRange(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		ip     string
 		prefix int
@@ -46,6 +48,7 @@ func TestScanRange(t *testing.T) {
 }
 
 func TestVPNNames(t *testing.T) {
+	t.Parallel()
 	for _, n := range []string{"utun4", "wg0", "NordLynx", "ProtonVPN", "tailscale0", "tun0", "Mullvad"} {
 		if !isVPNName(n) {
 			t.Errorf("%s not seen as a VPN", n)

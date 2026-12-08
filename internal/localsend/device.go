@@ -81,10 +81,10 @@ func (d Device) port() int {
 }
 
 func (d Device) scheme() string {
-	if d.Protocol == "http" {
-		return "http"
+	if d.Protocol == protoHTTP {
+		return protoHTTP
 	}
-	return "https"
+	return protoHTTPS
 }
 
 func (d Device) url(path string) string {

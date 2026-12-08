@@ -6,6 +6,7 @@ package natmap
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"strconv"
 	"time"
@@ -39,11 +40,12 @@ func Map(ctx context.Context, port int, desc string, lease time.Duration) (*Mapp
 	if err := m.add(ctx, lease, desc); err != nil {
 		// Some routers only accept permanent leases.
 		if err2 := m.add(ctx, 0, desc); err2 != nil {
-			return nil, err
+			return nil, fmt.Errorf("mapping port %d: %w", port, err)
 		}
 	}
 	ip, err := gw.externalIP(ctx)
 	if err != nil {
+		// Undo the mapping, best effort: the address error is what matters.
 		_ = m.Remove(ctx)
 		return nil, err
 	}

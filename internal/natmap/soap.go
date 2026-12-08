@@ -19,7 +19,7 @@ func (g *gateway) soap(ctx context.Context, action string, args []kv) ([]byte, e
 	fmt.Fprintf(&b, `<u:%s xmlns:u="%s">`, action, g.serviceType)
 	for _, a := range args {
 		b.WriteString("<" + a.k + ">")
-		_ = xml.EscapeText(&b, []byte(a.v))
+		_ = xml.EscapeText(&b, []byte(a.v)) // writing to a bytes.Buffer doesn't fail
 		b.WriteString("</" + a.k + ">")
 	}
 	fmt.Fprintf(&b, `</u:%s></s:Body></s:Envelope>`, action)
@@ -34,9 +34,12 @@ func (g *gateway) soap(ctx context.Context, action string, args []kv) ([]byte, e
 		return nil, err
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("router refused %s (%s)", action, resp.Status)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return nil, fmt.Errorf("reading the router's answer to %s: %w", action, err)
 	}
 	return body, nil
 }
@@ -50,7 +53,7 @@ func (g *gateway) externalIP(ctx context.Context) (string, error) {
 		IP string `xml:"Body>GetExternalIPAddressResponse>NewExternalIPAddress"`
 	}
 	if err := xml.Unmarshal(body, &env); err != nil {
-		return "", err
+		return "", fmt.Errorf("parsing the router's address: %w", err)
 	}
 	if env.IP == "" {
 		return "", errors.New("router didn't report its address")

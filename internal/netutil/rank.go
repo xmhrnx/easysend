@@ -1,6 +1,7 @@
 package netutil
 
 import (
+	"context"
 	"net"
 	"strings"
 )
@@ -38,16 +39,19 @@ func isVirtual(name string) bool {
 // connecting a UDP socket picks the route without sending anything. It
 // also works where the interface list is unavailable.
 func routeIPv4() []net.IP {
-	c, err := net.Dial("udp4", "192.0.2.1:9")
+	var d net.Dialer
+	c, err := d.DialContext(context.Background(), "udp4", "192.0.2.1:9")
 	if err != nil {
 		return nil
 	}
-	defer c.Close()
-	ip := c.LocalAddr().(*net.UDPAddr).IP.To4()
+	defer c.Close() //nolint:errcheck // nothing was sent on the socket
+	ua, ok := c.LocalAddr().(*net.UDPAddr)
+	if !ok {
+		return nil
+	}
+	ip := ua.IP.To4()
 	if ip == nil || ip.IsLoopback() || ip.IsUnspecified() {
 		return nil
 	}
 	return []net.IP{ip}
 }
-
-// PrimaryIPv4 returns the most likely LAN address, or "".

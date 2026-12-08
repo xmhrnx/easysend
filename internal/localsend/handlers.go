@@ -33,6 +33,7 @@ func remoteIP(r *http.Request) string {
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
+	// An error here is the peer gone mid-answer: nothing left to tell it.
 	_ = json.NewEncoder(w).Encode(v)
 }
 
@@ -72,6 +73,6 @@ func (n *Node) handleRegister(w http.ResponseWriter, r *http.Request) {
 
 func newToken() string {
 	var b [16]byte
-	_, _ = rand.Read(b[:])
+	_, _ = rand.Read(b[:]) // never fails: crypto/rand.Read panics instead (Go 1.24+)
 	return hex.EncodeToString(b[:])
 }

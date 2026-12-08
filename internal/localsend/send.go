@@ -13,28 +13,21 @@ import (
 type SendEvents struct {
 	// Accepted runs once the receiver accepted.
 	Accepted func()
-	// Progress reports n more bytes of items[i].
+	// Progress reports n more bytes of items[i]. Several files go up at
+	// once, so it's called from several goroutines.
 	Progress func(i int, n int64)
 }
 
 // Send offers items to dev and uploads them once accepted. pin is sent
 // when the receiver asks for one (ErrPINRequired otherwise).
 func (n *Node) Send(ctx context.Context, dev Device, items []item.Item, pin string, ev SendEvents) error {
-	req := prepareRequest{Info: n.Self(), Files: map[string]FileMeta{}}
-	for _, it := range items {
-		fm := FileMeta{ID: it.ID, FileName: it.Name, Size: it.Size, FileType: it.MIME}
-		if it.Kind == item.Text {
-			fm.Preview = it.Text
-		}
-		req.Files[it.ID] = fm
-	}
 	u := dev.url("/prepare-upload")
 	if pin != "" {
 		u += "?pin=" + url.QueryEscape(pin)
 	}
 	// The receiver may take a while to answer: the user decides.
 	var resp prepareResponse
-	if err := n.postJSON(ctx, u, req, &resp); err != nil {
+	if err := n.postJSON(ctx, u, n.offer(items), &resp); err != nil {
 		return err
 	}
 	if ev.Accepted != nil {
@@ -49,10 +42,33 @@ func (n *Node) Send(ctx context.Context, dev Device, items []item.Item, pin stri
 		}
 		return nil
 	}
-	// Several files at once: each file costs a round trip, a new file on
-	// the receiver (scanned there, on Windows) and a connection warming
-	// up, which one after another left the network idle between small
-	// files. Every file is still its own upload, as LocalSend expects.
+	err := n.uploadAll(ctx, dev, resp, items, ev.Progress)
+	if ctx.Err() != nil {
+		n.cancelRemote(dev, resp.SessionID)
+		return ErrCanceled
+	}
+	return err
+}
+
+// offer is the prepare-upload request for items.
+func (n *Node) offer(items []item.Item) prepareRequest {
+	req := prepareRequest{Info: n.Self(), Files: map[string]FileMeta{}}
+	for _, it := range items {
+		fm := FileMeta{ID: it.ID, FileName: it.Name, Size: it.Size, FileType: it.MIME}
+		if it.Kind == item.Text {
+			fm.Preview = it.Text
+		}
+		req.Files[it.ID] = fm
+	}
+	return req
+}
+
+// uploadAll uploads the items the receiver accepted, several at once: each
+// file costs a round trip, a new file on the receiver (scanned there, on
+// Windows) and a connection warming up, which one after another left the
+// network idle between small files. Every file is still its own upload,
+// as LocalSend expects. It returns the first error, which stops the rest.
+func (n *Node) uploadAll(ctx context.Context, dev Device, resp prepareResponse, items []item.Item, progress func(int, int64)) error {
 	upCtx, stop := context.WithCancel(ctx)
 	defer stop()
 	sem := make(chan struct{}, parallelUploads)
@@ -73,13 +89,11 @@ func (n *Node) Send(ctx context.Context, dev Device, items []item.Item, pin stri
 		if upCtx.Err() != nil {
 			break
 		}
-		wg.Add(1)
-		go func(i int, it item.Item, tok string) {
-			defer wg.Done()
+		wg.Go(func() {
 			defer func() { <-sem }()
 			err := n.upload(upCtx, dev, resp.SessionID, it, tok, func(k int64) {
-				if ev.Progress != nil {
-					ev.Progress(i, k)
+				if progress != nil {
+					progress(i, k)
 				}
 			})
 			if err != nil {
@@ -90,19 +104,17 @@ func (n *Node) Send(ctx context.Context, dev Device, items []item.Item, pin stri
 				errMu.Unlock()
 				stop()
 			}
-		}(i, it, tok)
+		})
 	}
 	wg.Wait()
-	if ctx.Err() != nil {
-		n.cancelRemote(dev, resp.SessionID)
-		return ErrCanceled
-	}
 	return firstErr
 }
 
 // parallelUploads is how many files of a send go up at once.
 const parallelUploads = 4
 
+// cancelRemote tells the receiver the sender gave up, best effort: the
+// receiver also ends sessions left idle.
 func (n *Node) cancelRemote(dev Device, sid string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -111,6 +123,6 @@ func (n *Node) cancelRemote(dev Device, sid string) {
 		return
 	}
 	if resp, err := n.client.Do(req); err == nil {
-		resp.Body.Close()
+		resp.Body.Close() //nolint:gosec // G104: nothing was read; a failed close changes nothing here
 	}
 }

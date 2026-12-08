@@ -77,7 +77,7 @@ func (n *Node) Register(ctx context.Context, addr string, manual bool) (Device, 
 		return Device{}, fmt.Errorf("bad port %q", portStr)
 	}
 	var lastErr error
-	for _, proto := range []string{"https", "http"} {
+	for _, proto := range []string{protoHTTPS, protoHTTP} {
 		d := Device{IP: host, Info: Info{Port: port, Protocol: proto}}
 		info, err := n.register(ctx, d)
 		if err != nil {

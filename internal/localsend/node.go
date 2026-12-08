@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"easysend/internal/diag"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"strconv"
@@ -60,14 +61,24 @@ type Node struct {
 	// one sender or several.
 	sessions map[string]*session
 
-	disc *discovery
+	disc   *discovery
+	closed bool // guarded by sockMu: Resume does nothing after Close
+
+	pinnedMu sync.Mutex
+	pinned   map[string]*http.Client // PinnedClient's clients, by fingerprint
 }
+
+// Protocols a node serves, as Info.Protocol spells them.
+const (
+	protoHTTP  = "http"
+	protoHTTPS = "https"
+)
 
 // Start listens and begins discovery.
 func Start(cfg Config) (*Node, error) {
-	n := &Node{cfg: cfg, devices: map[string]*Device{}, sessions: map[string]*session{}, protocol: "http"}
+	n := &Node{cfg: cfg, devices: map[string]*Device{}, sessions: map[string]*session{}, pinned: map[string]*http.Client{}, protocol: protoHTTP}
 	if cfg.Cert != nil {
-		n.protocol = "https"
+		n.protocol = protoHTTPS
 	}
 	port := cfg.Port
 	switch {
@@ -77,7 +88,10 @@ func Start(cfg Config) (*Node, error) {
 		port = 0 // any free port (tests)
 	}
 	n.client = newClient()
-	n.srv = &http.Server{Handler: n.routes(), ReadHeaderTimeout: 15 * time.Second}
+	// No read or write timeout: uploads run as long as the file takes, and
+	// prepare-upload waits for the user to answer. Idle keep-alive
+	// connections are closed, though, so peers can't pile them up.
+	n.srv = &http.Server{Handler: n.routes(), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute}
 	if err := n.listen(port); err != nil {
 		return nil, err
 	}
@@ -88,16 +102,23 @@ func Start(cfg Config) (*Node, error) {
 // listen opens the TCP listener on port (any free port when it's taken)
 // and serves on it.
 func (n *Node) listen(port int) error {
-	ln, err := net.Listen("tcp", ":"+strconv.Itoa(port))
+	// Every interface: peers on the local network connect to whichever
+	// address of this device they found.
+	var lc net.ListenConfig
+	ln, err := lc.Listen(context.Background(), "tcp", ":"+strconv.Itoa(port))
 	if err != nil {
 		diag.Logf("nearby: TCP port %d unavailable (%v); using another", port, err)
-		ln, err = net.Listen("tcp", ":0")
+		ln, err = lc.Listen(context.Background(), "tcp", ":0")
 		if err != nil {
-			diag.Logf("nearby: no TCP port: %v", err)
-			return err
+			return fmt.Errorf("no TCP port to listen on: %w", err)
 		}
 	}
-	n.port.Store(int32(ln.Addr().(*net.TCPAddr).Port))
+	addr, ok := ln.Addr().(*net.TCPAddr)
+	if !ok {
+		ln.Close() //nolint:errcheck,gosec // closing a listener we're abandoning; the address error is what's reported
+		return fmt.Errorf("listener has a %T address, not TCP", ln.Addr())
+	}
+	n.port.Store(int32(addr.Port)) //nolint:gosec // G115: a TCP port fits in 16 bits
 	diag.Logf("nearby: listening on TCP %d (%s)", n.Port(), n.protocol)
 	if n.cfg.Cert != nil {
 		// Clients may present their own certificate (EasySend does, for
@@ -106,7 +127,7 @@ func (n *Node) listen(port int) error {
 	}
 	n.ln = ln
 	go func() {
-		if err := n.srv.Serve(ln); err != nil && err != http.ErrServerClosed && !errors.Is(err, net.ErrClosed) {
+		if err := n.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
 			diag.Logf("nearby: server stopped: %v", err)
 		}
 	}()
@@ -120,10 +141,14 @@ func (n *Node) listen(port int) error {
 func (n *Node) Resume() {
 	n.sockMu.Lock()
 	defer n.sockMu.Unlock()
+	if n.closed {
+		return
+	}
 	if n.ln != nil {
-		_ = n.ln.Close()
+		n.ln.Close() //nolint:errcheck,gosec // the old socket is dead or about to be replaced; nothing to do on failure
 	}
 	if err := n.listen(n.Port()); err != nil {
+		diag.Logf("nearby: %v", err)
 		n.ln = nil
 	}
 	n.disc.close()
@@ -140,7 +165,7 @@ func (n *Node) discovery() *discovery {
 func newClient() *http.Client {
 	tr := &http.Transport{
 		// Peers use self-signed certificates, as in LocalSend.
-		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true}, //nolint:gosec
+		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // G402: peers use self-signed certificates; LocalSend checks none either
 		DialContext:         (&net.Dialer{Timeout: 3 * time.Second}).DialContext,
 		TLSHandshakeTimeout: 4 * time.Second,
 		MaxIdleConnsPerHost: 4,
@@ -148,12 +173,36 @@ func newClient() *http.Client {
 	return &http.Client{Transport: tr}
 }
 
-// Close stops the node.
+// Close stops the node: discovery, the server and the incoming
+// transfers, which end canceled.
 func (n *Node) Close() error {
-	n.discovery().close()
+	n.sockMu.Lock()
+	n.closed = true
+	disc := n.disc
+	n.sockMu.Unlock()
+	disc.close()
+	// Before the shutdown: it waits for handlers, and prepare-upload ones
+	// may be waiting for the user.
+	n.cancelSession("", ErrCanceled)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	return n.srv.Shutdown(ctx)
+	var err error
+	if n.srv.Shutdown(ctx) != nil {
+		// Still busy after the grace period: a handler that ignores its
+		// context, or a connection a peer opened but hasn't used yet,
+		// which Shutdown waits seconds for. Cut them off.
+		err = n.srv.Close()
+	}
+	n.client.CloseIdleConnections()
+	n.pinnedMu.Lock()
+	for _, c := range n.pinned {
+		c.CloseIdleConnections()
+	}
+	n.pinnedMu.Unlock()
+	if err != nil {
+		return fmt.Errorf("stopping the server: %w", err)
+	}
+	return nil
 }
 
 // Port is the port the node listens on.

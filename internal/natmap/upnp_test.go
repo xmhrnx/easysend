@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -14,12 +15,21 @@ const desc = `<?xml version="1.0"?><root><device><deviceList><device><deviceList
 <controlURL>/ctl/IPConn</controlURL></service></serviceList></device></deviceList></device></deviceList></device></root>`
 
 func TestParseAndSOAP(t *testing.T) {
-	var actions []string
+	t.Parallel()
+	var (
+		mu      sync.Mutex
+		actions []string
+	)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		b, _ := io.ReadAll(r.Body)
+		b, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+		}
+		mu.Lock()
 		actions = append(actions, r.Header.Get("SOAPAction"))
+		mu.Unlock()
 		if strings.Contains(string(b), "GetExternalIPAddress") {
-			io.WriteString(w, `<s:Envelope xmlns:s="x"><s:Body><u:GetExternalIPAddressResponse xmlns:u="y"><NewExternalIPAddress>203.0.113.7</NewExternalIPAddress></u:GetExternalIPAddressResponse></s:Body></s:Envelope>`)
+			_, _ = io.WriteString(w, `<s:Envelope xmlns:s="x"><s:Body><u:GetExternalIPAddressResponse xmlns:u="y"><NewExternalIPAddress>203.0.113.7</NewExternalIPAddress></u:GetExternalIPAddressResponse></s:Body></s:Envelope>`)
 		}
 	}))
 	defer srv.Close()
@@ -37,6 +47,8 @@ func TestParseAndSOAP(t *testing.T) {
 		t.Fatal(ip, err)
 	}
 	m.ExternalIP = ip
+	mu.Lock()
+	defer mu.Unlock()
 	if !m.IsPublic() || !strings.HasSuffix(actions[0], "#AddPortMapping\"") {
 		t.Fatal(actions)
 	}

@@ -35,56 +35,75 @@ func (n *Node) handlePrepare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Several transfers at once - another file from the same sender, or
-	// files from someone else - each its own session, where LocalSend
-	// turns away all but one. Abandoned ones make room.
-	n.mu.Lock()
-	for id, s := range n.sessions {
-		if time.Since(s.last) >= sessionIdle || s.ctx.Err() != nil {
-			s.cancel()
-			delete(n.sessions, id)
-		}
-	}
-	if len(n.sessions) >= maxSessions {
-		n.mu.Unlock()
+	files := fileList(req.Files)
+	s := n.newSession(sender.Fingerprint, files)
+	if s == nil {
 		http.Error(w, "blocked by other sessions", http.StatusConflict)
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	s := &session{id: newToken(), sender: sender.Fingerprint, tokens: map[string]string{}, pending: map[string]bool{}, ctx: ctx, cancel: cancel, last: time.Now()}
-	n.sessions[s.id] = s
-	n.mu.Unlock()
 
-	files := make([]FileMeta, 0, len(req.Files))
-	for id, f := range req.Files {
-		f.ID = id
-		files = append(files, f)
-	}
-	sortFiles(files)
-
-	// Stop waiting if the sender gives up.
-	waitCtx, waitCancel := context.WithCancel(ctx)
-	go func() {
-		select {
-		case <-r.Context().Done():
-		case <-waitCtx.Done():
-		}
-		waitCancel()
-	}()
-	var sink Sink
-	if n.cfg.Accept != nil {
-		sink = n.cfg.Accept(waitCtx, Incoming{Sender: sender, Files: files, Cancel: func() { n.cancelSession(s.id, ErrCanceled) }})
-	}
-	waitCancel()
-	if sink == nil || r.Context().Err() != nil {
-		if sink != nil {
-			sink.Close(ErrCanceled)
-		}
+	sink := n.accept(r.Context(), s, Incoming{Sender: sender, Files: files, Cancel: func() { n.cancelSession(s.id, ErrCanceled) }})
+	if sink == nil {
 		n.endSession(s.id)
 		http.Error(w, "declined", http.StatusForbidden)
 		return
 	}
+	resp, ok := n.openSession(s, sink, files)
+	if !ok || r.Context().Err() != nil {
+		// Canceled while the user was deciding, or the sender gave up.
+		if ok {
+			n.cancelSession(s.id, ErrCanceled)
+		} else {
+			sink.Close(ErrCanceled)
+		}
+		http.Error(w, "declined", http.StatusForbidden)
+		return
+	}
+	go n.watchIdle(s)
+	writeJSON(w, resp)
+}
+
+// newSession registers an incoming transfer of files, or returns nil when
+// too many are running. Several transfers run at once - another file from
+// the same sender, or files from someone else - each its own session,
+// where LocalSend turns away all but one. Abandoned ones make room.
+func (n *Node) newSession(sender string, files []FileMeta) *session {
 	n.mu.Lock()
+	var stale []*session
+	for id, s := range n.sessions {
+		// A session without a sink is still waiting for the user to
+		// answer: its prepare-upload handler ends it if need be.
+		if s.sink != nil && time.Since(s.last) >= sessionIdle {
+			stale = append(stale, s)
+			delete(n.sessions, id)
+		}
+	}
+	var s *session
+	if len(n.sessions) < maxSessions {
+		ctx, cancel := context.WithCancel(context.Background())
+		s = &session{id: newToken(), sender: sender, sizes: map[string]int64{}, tokens: map[string]string{}, pending: map[string]bool{}, ctx: ctx, cancel: cancel, last: time.Now()}
+		for _, f := range files {
+			s.sizes[f.ID] = f.Size
+		}
+		n.sessions[s.id] = s
+	}
+	n.mu.Unlock()
+	for _, old := range stale {
+		old.cancel()
+		old.sink.Close(ErrCanceled)
+	}
+	return s
+}
+
+// openSession hands the accepted session its sink and issues the
+// upload tokens. It reports false when the session was canceled while the
+// user was deciding; the sink is then the caller's to close.
+func (n *Node) openSession(s *session, sink Sink, files []FileMeta) (prepareResponse, bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.sessions[s.id] != s {
+		return prepareResponse{}, false
+	}
 	s.sink = sink
 	s.last = time.Now()
 	resp := prepareResponse{SessionID: s.id, Files: map[string]string{}}
@@ -94,9 +113,20 @@ func (n *Node) handlePrepare(w http.ResponseWriter, r *http.Request) {
 		s.pending[f.ID] = true
 		resp.Files[f.ID] = tok
 	}
-	n.mu.Unlock()
-	go n.watchIdle(s)
-	writeJSON(w, resp)
+	return resp, true
+}
+
+// accept asks the user about an offer, giving up when the sender does
+// (reqCtx ends) or the session is canceled.
+func (n *Node) accept(reqCtx context.Context, s *session, in Incoming) Sink {
+	if n.cfg.Accept == nil {
+		return nil
+	}
+	waitCtx, waitCancel := context.WithCancel(s.ctx)
+	defer waitCancel()
+	stop := context.AfterFunc(reqCtx, waitCancel)
+	defer stop()
+	return n.cfg.Accept(waitCtx, in)
 }
 
 // watchIdle ends a session the sender abandoned.
@@ -124,6 +154,17 @@ func (n *Node) pin() string {
 		return ""
 	}
 	return n.cfg.PIN()
+}
+
+// fileList is the offered files, by name, with their IDs filled in.
+func fileList(byID map[string]FileMeta) []FileMeta {
+	files := make([]FileMeta, 0, len(byID))
+	for id, f := range byID {
+		f.ID = id
+		files = append(files, f)
+	}
+	sortFiles(files)
+	return files
 }
 
 func textMessage(files map[string]FileMeta) (string, bool) {

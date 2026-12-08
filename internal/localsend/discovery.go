@@ -21,6 +21,9 @@ type discovery struct {
 	stop   chan struct{}
 	once   sync.Once
 	logged sync.Map // keys of lines logged once
+	// sendMu keeps announcements whole: each picks the interface, then
+	// writes, and they come from the loop, Refresh and answers at once.
+	sendMu sync.Mutex
 }
 
 func startDiscovery(n *Node) *discovery {
@@ -31,7 +34,7 @@ func startDiscovery(n *Node) *discovery {
 		// Without the multicast port we can still announce and scan, but
 		// won't hear other devices' announcements.
 		diag.Logf("discovery: UDP port %d unavailable (%v): won't hear announcements", DefaultPort, err)
-		conn, err = net.ListenPacket("udp4", ":0")
+		conn, err = (&net.ListenConfig{}).ListenPacket(context.Background(), "udp4", ":0")
 		if err != nil {
 			diag.Logf("discovery: no UDP socket: %v", err)
 			return d
@@ -41,8 +44,13 @@ func startDiscovery(n *Node) *discovery {
 	}
 	d.conn = conn
 	d.pc = ipv4.NewPacketConn(conn)
-	_ = d.pc.SetMulticastLoopback(true)
-	_ = d.pc.SetMulticastTTL(4)
+	// Best effort: the defaults work on most networks.
+	if err := d.pc.SetMulticastLoopback(true); err != nil {
+		diag.Logf("discovery: no multicast loopback: %v", err)
+	}
+	if err := d.pc.SetMulticastTTL(4); err != nil {
+		diag.Logf("discovery: can't set the multicast TTL: %v", err)
+	}
 	ifs, err := net.Interfaces()
 	if err != nil {
 		diag.Logf("discovery: can't list adapters (%v): announcing on the default one", err)
@@ -75,24 +83,28 @@ func (d *discovery) close() {
 	d.once.Do(func() {
 		close(d.stop)
 		if d.conn != nil {
-			_ = d.conn.Close()
+			d.conn.Close() //nolint:errcheck,gosec // ends listen; nothing to do if it fails
 		}
 	})
 }
 
 func (d *discovery) loop() {
 	d.announce(true)
+	// Twice more soon after, as multicast gets lost, then now and then.
+	soon := time.NewTicker(2 * time.Second)
+	defer soon.Stop()
 	t := time.NewTicker(30 * time.Second)
 	defer t.Stop()
-	for i := 0; ; i++ {
+	for repeats := 0; ; {
 		select {
 		case <-d.stop:
 			return
 		case <-t.C:
 			d.announce(true)
-		case <-time.After(2 * time.Second):
-			if i < 2 {
-				d.announce(true)
+		case <-soon.C:
+			d.announce(true)
+			if repeats++; repeats == 2 {
+				soon.Stop()
 			}
 		}
 	}
@@ -108,8 +120,11 @@ func (d *discovery) announce(isAnnounce bool) {
 	info.Announcement = &isAnnounce
 	data, err := json.Marshal(info)
 	if err != nil {
+		d.logOnce("marshal", "discovery: can't encode this device's info: %v", err)
 		return
 	}
+	d.sendMu.Lock()
+	defer d.sendMu.Unlock()
 	if len(d.ifaces) == 0 {
 		if _, err := d.pc.WriteTo(data, nil, d.group); err != nil {
 			d.logOnce("announce", "discovery: announcing failed: %v", err)

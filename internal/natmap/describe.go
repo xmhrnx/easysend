@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -37,23 +38,25 @@ func describe(ctx context.Context, loc string) (*gateway, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("router description: %s", resp.Status)
+	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("reading the router description: %w", err)
 	}
 	gw, err := parseDescription(loc, body)
 	if err != nil {
 		return nil, err
 	}
-	u, _ := url.Parse(loc)
-	gw.localIP = localIPFor(u.Host)
+	gw.localIP = localIPFor(ctx, req.URL.Host)
 	return gw, nil
 }
 
 func parseDescription(loc string, body []byte) (*gateway, error) {
 	var root xmlRoot
 	if err := xml.Unmarshal(body, &root); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("parsing the router description: %w", err)
 	}
 	svc := findService(root.Device)
 	if svc == nil {
@@ -88,14 +91,22 @@ func findService(d xmlDevice) *xmlService {
 	return nil
 }
 
-func localIPFor(host string) string {
-	if !strings.Contains(host, ":") {
-		host += ":80"
+// localIPFor is this device's address on the way to host ("ip" or
+// "ip:port"), the one to map the port to: connecting a UDP socket picks
+// the route without sending anything.
+func localIPFor(ctx context.Context, host string) string {
+	if _, _, err := net.SplitHostPort(host); err != nil {
+		host = net.JoinHostPort(host, "80")
 	}
-	c, err := net.Dial("udp4", host)
+	var d net.Dialer
+	c, err := d.DialContext(ctx, "udp4", host)
 	if err != nil {
 		return ""
 	}
-	defer c.Close()
-	return c.LocalAddr().(*net.UDPAddr).IP.String()
+	defer c.Close() //nolint:errcheck // nothing was sent on the socket
+	ua, ok := c.LocalAddr().(*net.UDPAddr)
+	if !ok {
+		return ""
+	}
+	return ua.IP.String()
 }

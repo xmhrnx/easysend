@@ -2,12 +2,13 @@ package localsend
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"time"
 )
 
 type touchReader struct {
-	r     interface{ Read([]byte) (int, error) }
+	r     io.Reader
 	touch func()
 	last  time.Time
 }
@@ -30,20 +31,17 @@ func (n *Node) handleUpload(w http.ResponseWriter, r *http.Request) {
 	s.last = time.Now()
 	n.mu.Unlock()
 
-	body := &touchReader{r: r.Body, touch: func() {
+	// No more than the size the user accepted: the sink would otherwise
+	// store whatever the sender keeps sending.
+	body := &touchReader{r: http.MaxBytesReader(w, r.Body, s.sizes[fid]), touch: func() {
 		n.mu.Lock()
 		s.last = time.Now()
 		n.mu.Unlock()
 	}}
 	ctx, cancel := context.WithCancel(s.ctx)
 	defer cancel()
-	go func() {
-		select {
-		case <-r.Context().Done():
-			cancel()
-		case <-ctx.Done():
-		}
-	}()
+	stop := context.AfterFunc(r.Context(), cancel)
+	defer stop()
 	if err := s.sink.Write(ctx, fid, body); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		if s.ctx.Err() != nil {
@@ -51,15 +49,26 @@ func (n *Node) handleUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	n.mu.Lock()
-	delete(s.pending, fid)
-	done := len(s.pending) == 0
-	n.mu.Unlock()
-	if done {
+	if n.fileDone(s, fid) {
 		s.sink.Close(nil)
-		n.endSession(sid)
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+// fileDone records that file fid of s arrived. It reports whether that
+// was the last one, ending the session: the sink is then the caller's to
+// close. A session canceled meanwhile reports false, its sink closed by
+// whoever canceled it.
+func (n *Node) fileDone(s *session, fid string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	delete(s.pending, fid)
+	if len(s.pending) > 0 || n.sessions[s.id] != s {
+		return false
+	}
+	s.cancel()
+	delete(n.sessions, s.id)
+	return true
 }
 
 func (t *touchReader) Read(p []byte) (int, error) {
