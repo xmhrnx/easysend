@@ -3,6 +3,7 @@ package locales
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"sort"
 	"testing"
 )
@@ -22,21 +23,10 @@ func placeholders(raw json.RawMessage) []string {
 	return out
 }
 
-func equal(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 // TestTranslationsMatchEnglish checks that every language has every key,
 // with the same placeholders, and no extra keys.
 func TestTranslationsMatchEnglish(t *testing.T) {
+	t.Parallel()
 	load := func(name string) map[string]json.RawMessage {
 		b, err := FS.ReadFile(name)
 		if err != nil {
@@ -49,7 +39,10 @@ func TestTranslationsMatchEnglish(t *testing.T) {
 		return m
 	}
 	en := load("en.json")
-	files, _ := FS.ReadDir(".")
+	files, err := FS.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, f := range files {
 		if f.Name() == "en.json" {
 			continue
@@ -59,7 +52,7 @@ func TestTranslationsMatchEnglish(t *testing.T) {
 			tv, ok := m[k]
 			if !ok {
 				t.Errorf("%s: missing %q", f.Name(), k)
-			} else if !equal(placeholders(v), placeholders(tv)) {
+			} else if !slices.Equal(placeholders(v), placeholders(tv)) {
 				t.Errorf("%s: placeholders of %q differ", f.Name(), k)
 			}
 		}

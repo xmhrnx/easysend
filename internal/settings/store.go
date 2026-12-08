@@ -14,6 +14,9 @@ type Store struct {
 	mu   sync.RWMutex
 	path string
 	s    Settings
+	// saveMu makes saves one at a time: they share a temporary file, and
+	// a save that read older settings must not land after a newer one.
+	saveMu sync.Mutex
 }
 
 // Open loads settings from dir/settings.json, creating them with
@@ -65,6 +68,8 @@ func (st *Store) Update(fn func(*Settings)) error {
 }
 
 func (st *Store) save() error {
+	st.saveMu.Lock()
+	defer st.saveMu.Unlock()
 	st.mu.RLock()
 	data, err := json.MarshalIndent(st.s, "", "  ")
 	st.mu.RUnlock()

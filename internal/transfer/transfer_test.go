@@ -7,6 +7,7 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
+//nolint:paralleltest // sets the process-wide i18n locale
 func TestRegistry(t *testing.T) {
 	dir := t.TempDir()
 	r := NewRegistry(dir, nil)

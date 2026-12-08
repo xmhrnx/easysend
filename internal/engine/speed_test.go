@@ -12,6 +12,7 @@ import (
 	"time"
 )
 
+//nolint:paralleltest // a throughput measurement: other tests running alongside would skew it
 func TestSpeedLoopback(t *testing.T) {
 	if os.Getenv("SPEED") == "" {
 		t.Skip("set SPEED=1")
@@ -23,15 +24,11 @@ func TestSpeedLoopback(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := filepath.Join(t.TempDir(), "big.bin")
-	f, _ := os.Create(src)
 	buf := make([]byte, 1<<20)
 	for i := range buf {
 		buf[i] = byte(i * 7)
 	}
-	for range 1024 {
-		f.Write(buf)
-	}
-	f.Close()
+	writeRepeated(t, src, buf, 1024)
 	it, _ := item.FromFile(src)
 	start := time.Now()
 	id := a.SendNearby(dev, []item.Item{it}, "")
@@ -49,6 +46,7 @@ func TestSpeedLoopback(t *testing.T) {
 	t.Logf("1 GiB in %v = %.0f MB/s", d, 1024/d.Seconds())
 }
 
+//nolint:paralleltest // a throughput measurement: other tests running alongside would skew it
 func TestSpeedManyFiles(t *testing.T) {
 	if os.Getenv("SPEED") == "" {
 		t.Skip("set SPEED=1")
@@ -64,7 +62,9 @@ func TestSpeedManyFiles(t *testing.T) {
 	var items []item.Item
 	for i := range 400 {
 		p := filepath.Join(dir, "photo"+strconv.Itoa(i)+".jpg")
-		_ = os.WriteFile(p, buf, 0o644)
+		if err := os.WriteFile(p, buf, 0o600); err != nil {
+			t.Fatal(err)
+		}
 		it, _ := item.FromFile(p)
 		items = append(items, it)
 	}
@@ -83,4 +83,21 @@ func TestSpeedManyFiles(t *testing.T) {
 	d := time.Since(start)
 	n, _ := os.ReadDir(b.Settings.Get().DownloadDir)
 	t.Logf("400 x 256 KiB in %v = %.0f MB/s, %d files received", d, 100/d.Seconds(), len(n))
+}
+
+// writeRepeated writes buf to a new file at p n times.
+func writeRepeated(t *testing.T, p string, buf []byte, n int) {
+	t.Helper()
+	f, err := os.Create(p) //nolint:gosec // G304: a path in the test's temp dir
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range n {
+		if _, err := f.Write(buf); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
 }

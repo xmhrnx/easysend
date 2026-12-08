@@ -17,6 +17,7 @@ type Registry struct {
 	items    map[string]*Transfer
 	path     string
 	onChange func()
+	saveMu   sync.Mutex // see save
 }
 
 // NewRegistry loads the history from dir/history.json. onChange runs
@@ -84,31 +85,36 @@ func (r *Registry) Update(id string, fn func(*Transfer)) {
 func (r *Registry) AddBytes(id string, i int, n int64) {
 	r.mu.Lock()
 	t, ok := r.items[id]
-	if ok {
-		if t.Status == Waiting {
-			t.Status = Active
-		}
-		t.Done += n
-		if i >= 0 && i < len(t.Files) {
-			t.Files[i].Done += n
-		}
-		now := time.Now()
-		if dt := now.Sub(t.lastTick).Seconds(); dt >= 0.25 {
-			inst := float64(t.Done-t.lastDone) / dt
-			if t.Speed == 0 {
-				t.Speed = inst
-			} else {
-				t.Speed = t.Speed*0.6 + inst*0.4
-			}
-			t.lastTick, t.lastDone = now, t.Done
-		} else {
-			ok = false // throttle redraws
-		}
-	}
+	redraw := ok && t.addBytes(i, n)
 	r.mu.Unlock()
-	if ok {
+	if redraw {
 		r.changed()
 	}
+}
+
+// addBytes records progress and updates the speed at most four times a
+// second, reporting whether it did (redraws are throttled to match).
+func (t *Transfer) addBytes(i int, n int64) bool {
+	if t.Status == Waiting {
+		t.Status = Active
+	}
+	t.Done += n
+	if i >= 0 && i < len(t.Files) {
+		t.Files[i].Done += n
+	}
+	now := time.Now()
+	dt := now.Sub(t.lastTick).Seconds()
+	if dt < 0.25 {
+		return false
+	}
+	inst := float64(t.Done-t.lastDone) / dt
+	if t.Speed == 0 {
+		t.Speed = inst
+	} else {
+		t.Speed = t.Speed*0.6 + inst*0.4
+	}
+	t.lastTick, t.lastDone = now, t.Done
+	return true
 }
 
 // Finish marks a transfer final.

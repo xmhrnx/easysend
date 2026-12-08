@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"easysend/internal/diag"
 	"easysend/internal/item"
 	"easysend/internal/localsend"
 	"easysend/internal/transfer"
@@ -26,10 +27,12 @@ type sink struct {
 	renames map[string]string
 }
 
+// ctxReader stops a copy once its transfer is canceled (ctxErr is the
+// context's Err) and reports each chunk read to fn.
 type ctxReader struct {
-	ctx context.Context
-	r   io.Reader
-	fn  func(int64)
+	ctxErr func() error
+	r      io.Reader
+	fn     func(int64)
 }
 
 func (e *Engine) newSink(in localsend.Incoming) *sink {
@@ -65,12 +68,12 @@ func (s *sink) Write(ctx context.Context, id string, r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(f, &ctxReader{ctx: ctx, r: r, fn: func(n int64) { s.e.Transfers.AddBytes(s.id, i, n) }})
+	_, err = io.Copy(f, &ctxReader{ctxErr: ctx.Err, r: r, fn: func(n int64) { s.e.Transfers.AddBytes(s.id, i, n) }})
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
-		os.Remove(dst)
+		os.Remove(dst) //nolint:errcheck,gosec // best-effort cleanup of a partial file; the copy error is what's reported
 		return err
 	}
 	s.e.Transfers.Update(s.id, func(t *transfer.Transfer) { t.Files[i].Saved = dst })
@@ -92,15 +95,17 @@ func (s *sink) Close(err error) {
 }
 
 // createNew creates the file at p, and its folder, failing if it exists.
+// Received files are the user's own, in their downloads folder, opened by
+// other apps: they get the usual permissions, not app-private ones.
 func createNew(p string) (*os.File, error) {
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil { //nolint:gosec // G301: a folder of received files in the user's downloads, see above
 		return nil, err
 	}
-	return os.OpenFile(p, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o644)
+	return os.OpenFile(p, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o644) //nolint:gosec // G304,G302: p is item.UniqueTopLevel inside the download folder; usual file permissions, see above
 }
 
 func (c *ctxReader) Read(p []byte) (int, error) {
-	if err := c.ctx.Err(); err != nil {
+	if err := c.ctxErr(); err != nil {
 		return 0, err
 	}
 	n, err := c.r.Read(p)
@@ -143,12 +148,16 @@ func (e *Engine) publish(t transfer.Transfer) {
 				e.Transfers.Update(t.ID, func(t *transfer.Transfer) { t.Error = i18n.Intl("Kept in app storage: {error}", "error", err.Error()) })
 				continue
 			}
-			os.Remove(p)
+			if err := os.Remove(p); err != nil {
+				diag.Logf("publish: remove %s: %v", p, err)
+			}
 			last = dst
 		}
 		if last != "" {
 			if len(files) > 1 {
-				os.RemoveAll(f.Saved) // the emptied folder
+				if err := os.RemoveAll(f.Saved); err != nil { // the emptied folder
+					diag.Logf("publish: remove %s: %v", f.Saved, err)
+				}
 			}
 			e.Transfers.Update(t.ID, func(t *transfer.Transfer) { t.Files[i].Saved = last })
 		}

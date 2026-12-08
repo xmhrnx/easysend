@@ -37,7 +37,7 @@ type Transfer struct {
 	Error     string    `json:"error,omitempty"`
 	Code      string    `json:"code,omitempty"`
 	Started   time.Time `json:"started"`
-	Finished  time.Time `json:"finished,omitempty"`
+	Finished  time.Time `json:"finished,omitzero"`
 	Folder    string    `json:"folder,omitempty"`
 	// Speed in bytes per second, smoothed; not persisted.
 	Speed float64 `json:"-"`

@@ -12,6 +12,7 @@ import (
 	"easysend/internal/settings"
 	"easysend/internal/transfer"
 	"easysend/internal/webshare"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -81,8 +82,7 @@ func Start(cfg Config) (*Engine, error) {
 		OnReceived:  e.onReceived,
 	})
 	if err != nil {
-		e.node.Close()
-		return nil, fmt.Errorf("browser sharing: %w", err)
+		return nil, errors.Join(fmt.Errorf("browser sharing: %w", err), e.node.Close())
 	}
 	e.applyPublic()
 	e.sync.Start()
@@ -107,12 +107,16 @@ func (e *Engine) Resume() {
 
 // Close stops every service.
 func (e *Engine) Close() {
+	// Stopping under the lock means keepMapped, which checks for that
+	// under the lock, can't store a new mapping after m is read.
 	e.mu.Lock()
-	m, stop := e.mapping, e.stopNAT
-	e.mu.Unlock()
-	if stop != nil {
-		stop()
+	if e.stopNAT != nil {
+		e.stopNAT()
+		e.stopNAT = nil
 	}
+	m := e.mapping
+	e.mapping = nil
+	e.mu.Unlock()
 	if m != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		_ = m.Remove(ctx)
@@ -120,8 +124,14 @@ func (e *Engine) Close() {
 	}
 	e.relayOff()
 	e.sync.Close()
-	e.node.Close()
-	e.web.Close()
+	// Shutting down only stops the listeners; a failure is kept for
+	// problem reports, as there is nothing left to do about it.
+	if err := e.node.Close(); err != nil {
+		diag.Logf("close nearby sharing: %v", err)
+	}
+	if err := e.web.Close(); err != nil {
+		diag.Logf("close browser sharing: %v", err)
+	}
 }
 
 func (e *Engine) changed() {

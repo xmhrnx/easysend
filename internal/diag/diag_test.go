@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+//nolint:paralleltest // checks the package-level log, which anything logging alongside would change
 func TestKeepsLatest(t *testing.T) {
 	for i := range keep + 10 {
 		Logf("line %d", i)

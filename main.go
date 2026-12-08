@@ -23,6 +23,7 @@ import (
 	"github.com/xmhrnx/giode/v2/system/power"
 )
 
+//nolint:gocyclo // the giode.Config callbacks share main's locals (app, eng, u); split up, they'd need a state struct for no gain in clarity
 func main() {
 	if err := crash.Init(crash.Options{Version: giode.AppVersion}); err != nil {
 		log.Printf("crash reports: %v", err)

@@ -16,6 +16,7 @@ import (
 // second device meanwhile: every transfer goes through, and files with
 // the same name all land, side by side.
 func TestConcurrentSends(t *testing.T) {
+	t.Parallel()
 	a, b, c := newEngine(t, "Alice"), newEngine(t, "Bob"), newEngine(t, "Carol")
 	_ = b.UpdateSettings(func(s *settings.Settings) { s.AutoAccept = settings.AcceptEveryone })
 	addr := "127.0.0.1:" + strconv.Itoa(b.Self().Port)
@@ -31,7 +32,9 @@ func TestConcurrentSends(t *testing.T) {
 		p := filepath.Join(t.TempDir(), "report.pdf")
 		data := make([]byte, 4<<20) // big enough to overlap
 		copy(data, content)
-		_ = os.WriteFile(p, data, 0o644)
+		if err := os.WriteFile(p, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
 		it, _ := item.FromFile(p)
 		return it
 	}

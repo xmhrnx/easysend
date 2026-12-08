@@ -42,6 +42,7 @@ func waitFor(t *testing.T, cond func() bool) {
 }
 
 func TestNearbyRequestFlow(t *testing.T) {
+	t.Parallel()
 	a, b := newEngine(t, "Alice"), newEngine(t, "Bob")
 	ctx := context.Background()
 	dev, err := a.AddByAddress(ctx, "127.0.0.1:"+strconv.Itoa(b.Self().Port))
@@ -49,7 +50,9 @@ func TestNearbyRequestFlow(t *testing.T) {
 		t.Fatal(err, dev)
 	}
 	src := filepath.Join(t.TempDir(), "photo.jpg")
-	_ = os.WriteFile(src, []byte("jpegdata"), 0o644)
+	if err := os.WriteFile(src, []byte("jpegdata"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	it, _ := item.FromFile(src)
 	id := a.SendNearby(dev, []item.Item{it}, "")
 
@@ -94,6 +97,7 @@ func TestNearbyRequestFlow(t *testing.T) {
 }
 
 func TestShareLinks(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, "Carol")
 	v := e.CreateShare([]item.Item{item.FromText("x")}, ShareOptions{Expires: time.Hour})
 	if v.LANURL == "" || v.PublicURL != "" || len(e.Shares()) != 1 {
@@ -110,15 +114,16 @@ func TestShareLinks(t *testing.T) {
 }
 
 func TestPublishMovesReceivedFiles(t *testing.T) {
+	t.Parallel()
 	a, b := newEngine(t, "Alice"), newEngine(t, "Bob")
 	published := t.TempDir()
-	b.cfg.Publish = func(ctx context.Context, p string) (string, error) {
+	b.cfg.Publish = func(_ context.Context, p string) (string, error) {
 		dst := filepath.Join(published, filepath.Base(p))
-		data, err := os.ReadFile(p)
+		data, err := os.ReadFile(p) //nolint:gosec // G304: a file the test engine just received
 		if err != nil {
 			return "", err
 		}
-		return "content://downloads/" + filepath.Base(p), os.WriteFile(dst, data, 0o644)
+		return "content://downloads/" + filepath.Base(p), os.WriteFile(dst, data, 0o600) //nolint:gosec // G703: dst is in the test's temp dir
 	}
 	_ = b.UpdateSettings(func(s *settings.Settings) { s.AutoAccept = settings.AcceptEveryone })
 	dev, err := a.AddByAddress(context.Background(), "127.0.0.1:"+strconv.Itoa(b.Self().Port))
@@ -126,7 +131,9 @@ func TestPublishMovesReceivedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := filepath.Join(t.TempDir(), "doc.pdf")
-	_ = os.WriteFile(src, []byte("pdf"), 0o644)
+	if err := os.WriteFile(src, []byte("pdf"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	it, _ := item.FromFile(src)
 	a.SendNearby(dev, []item.Item{it}, "")
 	waitFor(t, func() bool {
@@ -140,14 +147,16 @@ func TestPublishMovesReceivedFiles(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(b.Settings.Get().DownloadDir, "doc.pdf")); !os.IsNotExist(err) {
 		t.Fatal("original not removed")
 	}
-	if got, _ := os.ReadFile(filepath.Join(published, "doc.pdf")); string(got) != "pdf" {
-		t.Fatal("not published")
+	got, err := os.ReadFile(filepath.Join(published, "doc.pdf")) //nolint:gosec // G304: a file in the test's temp dir
+	if err != nil || string(got) != "pdf" {
+		t.Fatal("not published", err)
 	}
 }
 
 // TestFixedDownloadDir checks a saved folder from an earlier install (an
 // old iOS container) gives way to the current one.
 func TestFixedDownloadDir(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, err := settings.Open(dir, "/old/container/Documents/EasySend")
 	if err != nil {

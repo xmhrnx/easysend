@@ -3,6 +3,7 @@ package settings
 import "testing"
 
 func TestRoundTrip(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, err := Open(dir, "/dl")
 	if err != nil {

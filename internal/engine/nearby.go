@@ -57,7 +57,7 @@ func (e *Engine) Refresh() {
 	e.mu.Unlock()
 	e.changed()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), scanTimeout)
 		defer cancel()
 		for _, addr := range e.Settings.Get().Manual {
 			_, _ = e.node.Register(ctx, addr, true)
@@ -148,6 +148,9 @@ func (e *Engine) SendNearby(d localsend.Device, items []item.Item, pin string) s
 	}()
 	return id
 }
+
+// scanTimeout bounds a look for nearby devices.
+const scanTimeout = 20 * time.Second
 
 // busyRetry is how often a send asks a busy receiver again.
 const busyRetry = 3 * time.Second

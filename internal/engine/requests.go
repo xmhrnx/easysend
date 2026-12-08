@@ -68,13 +68,15 @@ func (e *Engine) answer(id string, accept bool, root string) {
 func (e *Engine) autoAccepts(sender localsend.Device) bool {
 	s := e.Settings.Get()
 	switch s.AutoAccept {
+	case settings.AcceptAsk:
+		return false
 	case settings.AcceptEveryone:
 		return true
 	case settings.AcceptFavorites:
 		_, ok := s.Favorites[sender.Fingerprint]
 		return ok
 	}
-	return false
+	return false // an unknown value, from a hand-edited settings file
 }
 
 func (e *Engine) accept(ctx context.Context, in localsend.Incoming) localsend.Sink {

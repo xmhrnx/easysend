@@ -18,7 +18,11 @@ func (e *Engine) UpdateSettings(fn func(*settings.Settings)) error {
 		e.applyPublic()
 	}
 	if before.DeviceName != after.DeviceName || (!before.Discoverable && after.Discoverable) {
-		go e.node.Refresh(context.Background())
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), scanTimeout)
+			defer cancel()
+			e.node.Refresh(ctx)
+		}()
 	}
 	e.changed()
 	return err

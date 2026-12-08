@@ -12,6 +12,7 @@ import (
 )
 
 func TestFolderSync(t *testing.T) {
+	t.Parallel()
 	a, b := newEngine(t, "Alice"), newEngine(t, "Bob")
 	// Auto-accepting files never accepts a folder.
 	_ = b.UpdateSettings(func(s *settings.Settings) { s.AutoAccept = settings.AcceptEveryone })
@@ -25,10 +26,12 @@ func TestFolderSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	rootA := filepath.Join(t.TempDir(), "Projects")
-	if err := os.MkdirAll(rootA, 0o755); err != nil {
+	if err := os.MkdirAll(rootA, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	_ = os.WriteFile(filepath.Join(rootA, "plan.txt"), []byte("v1"), 0o644)
+	if err := os.WriteFile(filepath.Join(rootA, "plan.txt"), []byte("v1"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	f, err := a.AddSyncFolder("Projects", rootA)
 	if err != nil {
 		t.Fatal(err)
@@ -47,9 +50,11 @@ func TestFolderSync(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	read := func(p string) string { s, _ := os.ReadFile(p); return string(s) }
+	read := func(p string) string { s, _ := os.ReadFile(p); return string(s) } //nolint:gosec // G304: files in the test's temp dirs
 	waitFor(t, func() bool { return read(filepath.Join(rootB, "plan.txt")) == "v1" })
-	_ = os.WriteFile(filepath.Join(rootB, "notes.txt"), []byte("from bob"), 0o644)
+	if err := os.WriteFile(filepath.Join(rootB, "notes.txt"), []byte("from bob"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	b.SyncNow()
 	waitFor(t, func() bool { return read(filepath.Join(rootA, "notes.txt")) == "from bob" })
 

@@ -78,6 +78,7 @@ func (e *Engine) keepMapped(ctx context.Context) {
 	c, cancel := context.WithTimeout(ctx, 10*time.Second)
 	m, err := natmap.Map(c, e.web.Port(), desc, leaseTime)
 	cancel()
+	kept := false
 	e.mu.Lock()
 	switch {
 	case ctx.Err() != nil:
@@ -86,15 +87,17 @@ func (e *Engine) keepMapped(ctx context.Context) {
 	case !m.IsPublic():
 		e.public = PublicStatus{State: PublicUnavailable, IP: m.ExternalIP, Err: i18n.Intl("Your router is itself behind another network (carrier NAT), so it can't be reached from the internet.")}
 	default:
-		e.mapping = m
+		e.mapping, kept = m, true
 		e.public = PublicStatus{State: PublicReady, IP: m.ExternalIP, Port: m.ExternalPort}
 	}
 	e.mu.Unlock()
 	e.changed()
-	if err != nil || ctx.Err() != nil || !m.IsPublic() {
-		if m != nil && !m.IsPublic() {
+	if !kept {
+		// A port opened just as UPnP was turned off is closed too, not
+		// left open on the router until its lease ends.
+		if m != nil {
 			c, cl := context.WithTimeout(context.Background(), 3*time.Second)
-			_ = m.Remove(c)
+			_ = m.Remove(c) // best effort: the lease ends on its own
 			cl()
 		}
 		return
