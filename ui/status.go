@@ -11,25 +11,9 @@ import (
 func statusText(t transfer.Transfer) string {
 	switch t.Status {
 	case transfer.Waiting:
-		if t.Method == transfer.Internet && t.Direction == transfer.Outgoing {
-			if t.Code == "" {
-				return tr("Creating code…")
-			}
-			return tr("Waiting for the receiver…")
-		}
-		if t.Direction == transfer.Outgoing {
-			return tr("Waiting for {name} to accept…", "name", t.Peer)
-		}
-		return tr("Connecting…")
+		return waitingText(t)
 	case transfer.Active:
-		s := tr("{done} of {total}", "done", item.HumanSize(t.Done), "total", item.HumanSize(t.Total))
-		if t.Speed > 0 {
-			s += " · " + item.HumanSize(int64(t.Speed)) + "/s"
-			if eta := t.ETA(); eta > 0 {
-				s += " · " + tr("{time} left", "time", item.HumanDuration(eta))
-			}
-		}
-		return s
+		return progressText(t)
 	case transfer.Done:
 		if t.Direction == transfer.Incoming {
 			return tr("Received · {size}", "size", item.HumanSize(t.Total))
@@ -39,11 +23,38 @@ func statusText(t transfer.Transfer) string {
 		return tr("Canceled")
 	case transfer.Declined:
 		return tr("Declined")
+	case transfer.Failed:
 	}
 	if t.Error != "" {
 		return tr(t.Error)
 	}
 	return tr("Failed")
+}
+
+// waitingText says what a transfer that hasn't started is waiting for.
+func waitingText(t transfer.Transfer) string {
+	if t.Method == transfer.Internet && t.Direction == transfer.Outgoing {
+		if t.Code == "" {
+			return tr("Creating code…")
+		}
+		return tr("Waiting for the receiver…")
+	}
+	if t.Direction == transfer.Outgoing {
+		return tr("Waiting for {name} to accept…", "name", t.Peer)
+	}
+	return tr("Connecting…")
+}
+
+// progressText is how far a running transfer is, its speed and the time left.
+func progressText(t transfer.Transfer) string {
+	s := tr("{done} of {total}", "done", item.HumanSize(t.Done), "total", item.HumanSize(t.Total))
+	if t.Speed > 0 {
+		s += " · " + item.HumanSize(int64(t.Speed)) + "/s"
+		if eta := t.ETA(); eta > 0 {
+			s += " · " + tr("{time} left", "time", item.HumanDuration(eta))
+		}
+	}
+	return s
 }
 
 // statusChip is a colored label for a finished transfer.
@@ -57,6 +68,7 @@ func statusChip(t transfer.Transfer) giode.Element {
 		return chip(tr("Declined"), "theme.warning")
 	case transfer.Failed:
 		return chip(tr("Failed"), "theme.danger")
+	case transfer.Waiting, transfer.Active:
 	}
 	return chip(tr("In progress"), "theme.primary")
 }

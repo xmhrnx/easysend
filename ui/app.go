@@ -6,6 +6,7 @@ import (
 	"easysend/assets"
 	"easysend/internal/engine"
 	"easysend/internal/item"
+	"easysend/internal/settings"
 	"easysend/ui/platform"
 	"image"
 
@@ -172,12 +173,21 @@ func (u *UI) page() giode.Element {
 		return u.activity
 	case screenSettings:
 		return u.settings
+	case screenSend:
 	}
-	return u.send
+	return u.send // screenSend, and the fallback
 }
 
 // Go switches to a screen.
 func (u *UI) Go(s screen) { u.current = s }
+
+// updateSettings changes the settings, telling the user if they couldn't
+// be saved (the change still applies until EasySend quits).
+func (u *UI) updateSettings(fn func(*settings.Settings)) {
+	if err := u.eng.UpdateSettings(fn); err != nil {
+		u.toast(giode.ToastError, tr("Couldn't save settings: {error}", "error", err.Error()))
+	}
+}
 
 // toast shows a short message.
 func (u *UI) toast(kind giode.ToastKind, msg string) { u.toasts.Show(kind, msg) }
@@ -188,7 +198,7 @@ func (u *UI) toast(kind giode.ToastKind, msg string) { u.toasts.Show(kind, msg) 
 // builds every breakpoint's view, and setting it in a view let the wide
 // layout's inset win on phones too.
 func toastInset(u *UI, top int) giode.Element {
-	return giode.RawFunc(func(gtx layout.Context) layout.Dimensions {
+	return giode.RawFunc(func(layout.Context) layout.Dimensions {
 		u.toasts.Inset(giode.Inset{Top: top})
 		return layout.Dimensions{}
 	})

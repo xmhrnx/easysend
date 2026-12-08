@@ -22,68 +22,91 @@ func (u *UI) ReceivesInBackground() bool {
 func (u *UI) KeepAliveWhileTransferring(stop <-chan struct{}) {
 	t := time.NewTicker(2 * time.Second)
 	defer t.Stop()
-	var release, ready func()
-	screenOn := false
+	k := keepAlive{u: u}
+	defer k.releaseAll()
 	for {
 		select {
 		case <-stop:
-			if release != nil {
-				release()
-			}
-			if ready != nil {
-				ready()
-			}
 			return
 		case <-t.C:
 		}
-		// iOS freezes EasySend soon after it leaves the screen - the
-		// iPhone locking itself included - and a frozen app can't serve
-		// its links: keep the screen on while a link is shared or browser
-		// uploads are on, so the other device can still reach it.
-		if runtime.GOOS == "ios" {
-			serving := len(u.eng.Shares()) > 0 || u.eng.Settings.Get().BrowserDrop
-			if serving != screenOn {
-				if err := power.KeepScreenOn(u.app, serving); err != nil {
-					log.Printf("keep screen on: %v", err)
-				} else {
-					screenOn = serving
-				}
-			}
+		k.update()
+	}
+}
+
+// keepAlive is what KeepAliveWhileTransferring holds: the release
+// functions of its keep-alives (nil when not held) and whether it keeps
+// the screen on.
+type keepAlive struct {
+	u                *UI
+	transfers, ready func()
+	screenOn         bool
+}
+
+// update takes or lets go of each keep-alive as the app's state asks.
+func (k *keepAlive) update() {
+	if runtime.GOOS == "ios" {
+		k.updateScreen()
+	}
+	// On Android a foreground service keeps EasySend reachable after
+	// it leaves the screen, so requests arrive (and notify) without
+	// opening the app.
+	k.ready = k.hold(k.ready, runtime.GOOS == "android" && k.u.ReceivesInBackground(), tr("Ready to receive from nearby devices"))
+	k.transfers = k.hold(k.transfers, k.transferring(), tr("Transferring files"))
+}
+
+// updateScreen keeps the screen on while EasySend serves links. iOS
+// freezes EasySend soon after it leaves the screen - the iPhone locking
+// itself included - and a frozen app can't serve its links: keep the
+// screen on while a link is shared or browser uploads are on, so the
+// other device can still reach it.
+func (k *keepAlive) updateScreen() {
+	serving := len(k.u.eng.Shares()) > 0 || k.u.eng.Settings.Get().BrowserDrop
+	if serving == k.screenOn {
+		return
+	}
+	if err := power.KeepScreenOn(k.u.app, serving); err != nil {
+		log.Printf("keep screen on: %v", err)
+		return
+	}
+	k.screenOn = serving
+}
+
+// transferring reports whether any transfer is still going.
+func (k *keepAlive) transferring() bool {
+	for _, t := range k.u.eng.Transfers.List() {
+		if !t.Status.Finished() {
+			return true
 		}
-		// On Android a foreground service keeps EasySend reachable after
-		// it leaves the screen, so requests arrive (and notify) without
-		// opening the app.
-		want := runtime.GOOS == "android" && u.ReceivesInBackground()
-		switch {
-		case want && ready == nil:
-			r, err := power.KeepAlive(u.app, tr("Ready to receive from nearby devices"))
-			if err != nil {
-				log.Printf("keep alive: %v", err)
-			} else {
-				ready = r
-			}
-		case !want && ready != nil:
-			ready()
-			ready = nil
+	}
+	return false
+}
+
+// hold takes a keep-alive showing reason (translated) when want is true and none is
+// held (release is nil), lets go of it when want is false, and returns
+// the release function now held.
+func (k *keepAlive) hold(release func(), want bool, reason string) func() {
+	switch {
+	case want && release == nil:
+		r, err := power.KeepAlive(k.u.app, reason)
+		if err != nil {
+			log.Printf("keep alive: %v", err)
+			return nil
 		}
-		active := false
-		for _, tr := range u.eng.Transfers.List() {
-			if !tr.Status.Finished() {
-				active = true
-				break
-			}
-		}
-		switch {
-		case active && release == nil:
-			r, err := power.KeepAlive(u.app, tr("Transferring files"))
-			if err != nil {
-				log.Printf("keep alive: %v", err)
-				continue
-			}
-			release = r
-		case !active && release != nil:
-			release()
-			release = nil
-		}
+		return r
+	case !want && release != nil:
+		release()
+		return nil
+	}
+	return release
+}
+
+// releaseAll lets go of every keep-alive held.
+func (k *keepAlive) releaseAll() {
+	if k.transfers != nil {
+		k.transfers()
+	}
+	if k.ready != nil {
+		k.ready()
 	}
 }

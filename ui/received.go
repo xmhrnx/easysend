@@ -69,7 +69,7 @@ func (u *UI) openReceivedFolder() {
 			err = files.OpenDownloads(ctx, u.app, "EasySend")
 		} else {
 			dir := u.eng.Settings.Get().DownloadDir
-			if err = os.MkdirAll(dir, 0o755); err == nil {
+			if err = os.MkdirAll(dir, 0o755); err == nil { //nolint:gosec // the user's own received-files folder, readable like Downloads
 				err = open.Folder(ctx, u.app, dir)
 			}
 		}

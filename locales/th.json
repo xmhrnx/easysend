@@ -243,6 +243,7 @@
  "wants to send you a message": "ต้องการส่งข้อความถึงคุณ",
  "wants to send you {files} · {size}": "ต้องการส่ง {files} · {size} ให้คุณ",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} หรือ {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} จาก {total}",
  "{done}/{max} downloads": "ดาวน์โหลด {done}/{max} ครั้ง",

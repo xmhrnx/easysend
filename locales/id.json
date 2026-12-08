@@ -243,6 +243,7 @@
  "wants to send you a message": "ingin mengirim pesan kepada Anda",
  "wants to send you {files} · {size}": "ingin mengirim {files} · {size} kepada Anda",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} atau {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} dari {total}",
  "{done}/{max} downloads": "{done}/{max} unduhan",

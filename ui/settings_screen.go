@@ -46,11 +46,7 @@ type settingsScreen struct {
 func newSettingsScreen(u *UI) *settingsScreen {
 	s := &settingsScreen{u: u, accent: newAccentPicker(u)}
 	cur := u.eng.Settings.Get()
-	update := func(fn func(*settings.Settings)) {
-		if err := u.eng.UpdateSettings(fn); err != nil {
-			u.toast(giode.ToastError, tr("Couldn't save settings: {error}", "error", err.Error()))
-		}
-	}
+	update := u.updateSettings
 	field := func(placeholder, value string, save func(string)) *input.Input {
 		in := giode.Input.Text(placeholder, giode.Styles{Background: colSurface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"})
 		in.SetText(value)

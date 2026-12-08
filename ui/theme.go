@@ -50,6 +50,8 @@ func applyTheme(s settings.Settings, systemDark bool) {
 		dark = true
 	case settings.ThemeLight:
 		dark = false
+	case settings.ThemeSystem:
+		// systemDark, as set above.
 	}
 	if dark {
 		giode.SetMode(giode.ModeDark)
@@ -76,7 +78,6 @@ func line(token string) string { return giode.Mix(token, "theme.surface", 0.45) 
 var (
 	stTitle    = giode.Styles{FontFamily: fontDisplay, FontWeight: giode.FontWeightBold, FontSize: 30, Color: "theme.text"}
 	stHeading  = giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightSemiBold, FontSize: 17, Color: "theme.text"}
-	stBody     = giode.Styles{FontFamily: fontText, FontSize: 14, Color: "theme.text"}
 	stStrong   = giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightSemiBold, FontSize: 14, Color: "theme.text"}
 	stMuted    = giode.Styles{FontFamily: fontText, FontSize: 13, Color: "theme.muted"}
 	stSmall    = giode.Styles{FontFamily: fontText, FontSize: 12, Color: "theme.muted"}

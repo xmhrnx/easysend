@@ -243,6 +243,7 @@
  "wants to send you a message": "רוצה לשלוח לכם הודעה",
  "wants to send you {files} · {size}": "רוצה לשלוח לכם {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} או {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} מתוך {total}",
  "{done}/{max} downloads": "{done}/{max} הורדות",

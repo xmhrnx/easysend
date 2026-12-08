@@ -54,7 +54,7 @@ func (d *incomingDialog) answer(ok bool) {
 	if ok && d.trust.Checked() {
 		d.u.eng.SetFavorite(d.req.Sender, true)
 		if d.u.eng.Settings.Get().AutoAccept == settings.AcceptAsk {
-			_ = d.u.eng.UpdateSettings(func(s *settings.Settings) { s.AutoAccept = settings.AcceptFavorites })
+			d.u.updateSettings(func(s *settings.Settings) { s.AutoAccept = settings.AcceptFavorites })
 		}
 	}
 	d.u.eng.Answer(d.req.ID, ok)
@@ -75,8 +75,9 @@ func (d *incomingDialog) fileRow(f string, size int64) giode.Element {
 // pickRoot chooses where to keep an offered synced folder.
 func (d *incomingDialog) pickRoot() {
 	id := d.req.ID
+	title := tr("Where should “{folder}” be kept?", "folder", d.req.SyncFolder)
 	go func() {
-		dir, err := files.PickFolder(context.Background(), d.u.app, files.FolderOptions{Title: tr("Where should “{folder}” be kept?", "folder", d.req.SyncFolder)})
+		dir, err := files.PickFolder(context.Background(), d.u.app, files.FolderOptions{Title: title})
 		if errors.Is(err, giode.ErrCanceled) {
 			return
 		}

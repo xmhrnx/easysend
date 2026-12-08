@@ -243,6 +243,7 @@
  "wants to send you a message": "ուզում է ձեզ հաղորդագրություն ուղարկել",
  "wants to send you {files} · {size}": "ուզում է ձեզ ուղարկել {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} կամ {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done}՝ {total}-ից",
  "{done}/{max} downloads": "{done}/{max} ներբեռնում",

@@ -23,7 +23,7 @@ type addressDialog struct {
 
 func newAddressDialog(u *UI) *addressDialog {
 	d := &addressDialog{u: u}
-	d.addr = giode.Input.Text("192.168.1.20 or 192.168.1.20:53317", giode.Styles{Background: colSurface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}).
+	d.addr = giode.Input.Text(tr("{address} or {address_port}", "address", "192.168.1.20", "address_port", "192.168.1.20:53317"), giode.Styles{Background: colSurface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}).
 		Keyboard(giode.KeyboardURL).Submit(func(string) { d.submit() })
 	d.add = sheetPrimary(tr("Connect"), "plus", d.submit)
 	d.cancel = sheetSecondary(tr("Cancel"), func() { d.isOpen = false })

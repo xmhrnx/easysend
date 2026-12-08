@@ -243,6 +243,7 @@
  "wants to send you a message": "vil sende dig en besked",
  "wants to send you {files} · {size}": "vil sende dig {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} eller {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} af {total}",
  "{done}/{max} downloads": "{done}/{max} downloads",

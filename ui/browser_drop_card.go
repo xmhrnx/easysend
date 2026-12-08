@@ -20,7 +20,7 @@ type browserDropCard struct {
 func newBrowserDropCard(u *UI) *browserDropCard {
 	c := &browserDropCard{u: u}
 	c.on = newSwitch(tr("Accept uploads from browsers"), giode.Styles{Color: "theme.text"}).OnChange(func(on bool) {
-		_ = u.eng.UpdateSettings(func(s *settings.Settings) { s.BrowserDrop = on })
+		u.updateSettings(func(s *settings.Settings) { s.BrowserDrop = on })
 	})
 	c.where = giode.Input.Segmented(tr("Same network"), tr("Internet"))
 	c.copy = softButton(tr("Copy link"), "copy", func() { u.copy(c.url(), tr("Link")) })

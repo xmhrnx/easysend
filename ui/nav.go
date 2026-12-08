@@ -28,6 +28,7 @@ func (u *UI) badge(s screen) int {
 			}
 		}
 		return n
+	case screenSend, screenSync, screenSettings:
 	}
 	return 0
 }

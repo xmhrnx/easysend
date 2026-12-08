@@ -49,11 +49,11 @@ func (u *UI) refreshTrayMenu() {
 		giode.TrayAction(tr("Activity"), show(screenActivity)),
 		giode.TraySeparator(),
 		giode.TrayCheckbox(tr("Visible to nearby devices"), s.Discoverable, func() {
-			_ = u.eng.UpdateSettings(func(st *settings.Settings) { st.Discoverable = !st.Discoverable })
+			u.updateSettings(func(st *settings.Settings) { st.Discoverable = !st.Discoverable })
 			u.refreshTrayMenu()
 		}),
 		giode.TrayCheckbox(tr("Receive from browsers"), s.BrowserDrop, func() {
-			_ = u.eng.UpdateSettings(func(st *settings.Settings) { st.BrowserDrop = !st.BrowserDrop })
+			u.updateSettings(func(st *settings.Settings) { st.BrowserDrop = !st.BrowserDrop })
 			u.refreshTrayMenu()
 		}),
 		giode.TraySeparator(),

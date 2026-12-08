@@ -58,27 +58,9 @@ func (r *transferRow) Layout(gtx layout.Context) layout.Dimensions {
 	} else if t.Status != transfer.Done {
 		info = append(info, giode.Text(statusText(t), giode.Styles{FontFamily: fontText, FontSize: 12, Color: "theme.danger"}))
 	}
-	var actions []giode.Element
-	switch {
-	case !t.Status.Finished():
-		actions = append(actions, r.cancel)
-	default:
-		if engine.IsPINError(t) {
-			if giode.Compact() {
-				// On a phone, under the message: beside the chip and icons
-				// it left the text a few letters wide.
-				info = append(info, giode.Box(giode.Styles{Padding: giode.Inset{Top: 4}}, r.retry))
-			} else {
-				actions = append(actions, r.retry)
-			}
-		}
-		if t.Text != "" {
-			actions = append(actions, r.copy)
-		}
-		if t.Direction == transfer.Incoming && t.Status == transfer.Done && len(savedFiles(t)) > 0 && t.Text == "" {
-			actions = append(actions, r.open)
-		}
-		actions = append(actions, statusChip(t), r.remove)
+	actions, under := r.actions(t)
+	if under != nil {
+		info = append(info, under)
 	}
 	return giode.Row(giode.Styles{
 		Width: -1, Gap: 14, Align: giode.AlignCenter, Padding: giode.UniformInset(14), Background: "theme.surface",
@@ -88,4 +70,28 @@ func (r *transferRow) Layout(gtx layout.Context) layout.Dimensions {
 		giode.Stack(giode.Styles{Gap: 5, FlexGrow: 1}, info...),
 		giode.Row(giode.Styles{Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, actions...),
 	).Layout(gtx)
+}
+
+// actions are the row's buttons and status chip, and under is what goes
+// below its text instead (nil when nothing does).
+func (r *transferRow) actions(t transfer.Transfer) (actions []giode.Element, under giode.Element) {
+	if !t.Status.Finished() {
+		return []giode.Element{r.cancel}, nil
+	}
+	if engine.IsPINError(t) {
+		if giode.Compact() {
+			// On a phone, under the message: beside the chip and icons
+			// it left the text a few letters wide.
+			under = giode.Box(giode.Styles{Padding: giode.Inset{Top: 4}}, r.retry)
+		} else {
+			actions = append(actions, r.retry)
+		}
+	}
+	if t.Text != "" {
+		actions = append(actions, r.copy)
+	}
+	if t.Direction == transfer.Incoming && t.Status == transfer.Done && len(savedFiles(t)) > 0 && t.Text == "" {
+		actions = append(actions, r.open)
+	}
+	return append(actions, statusChip(t), r.remove), under
 }

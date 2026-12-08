@@ -23,7 +23,7 @@ type receiveScreen struct {
 func newReceiveScreen(u *UI) *receiveScreen {
 	r := &receiveScreen{u: u, browser: newBrowserDropCard(u)}
 	r.visible = newSwitch(tr("Visible to nearby devices"), giode.Styles{Color: "theme.text"}).OnChange(func(on bool) {
-		_ = u.eng.UpdateSettings(func(s *settings.Settings) { s.Discoverable = on })
+		u.updateSettings(func(s *settings.Settings) { s.Discoverable = on })
 	})
 	r.code = giode.Input.Text(tr("e.g. 7-crossover-clockwork"), giode.Styles{Background: colSurface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}).
 		Submit(func(string) { r.start() })

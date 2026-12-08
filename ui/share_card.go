@@ -19,7 +19,7 @@ type shareCard struct {
 }
 
 func (u *UI) shareCardFor(v engine.ShareView) *shareCard {
-	c := giode.Keyed("share", v.Token, func() *shareCard {
+	c := giode.Keyed(scope("share"), v.Token, func() *shareCard {
 		c := &shareCard{u: u}
 		c.where = giode.Input.Segmented(tr("Same Wi-Fi"), tr("Anywhere")).Icons(icon("wifi", 15, ""), icon("globe", 15, ""))
 		c.copy = softButton(tr("Copy link"), "copy", func() { u.copy(c.url(), tr("Link")) })

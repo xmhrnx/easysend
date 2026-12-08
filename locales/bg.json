@@ -243,6 +243,7 @@
  "wants to send you a message": "иска да ви изпрати съобщение",
  "wants to send you {files} · {size}": "иска да ви изпрати {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} или {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} от {total}",
  "{done}/{max} downloads": "{done}/{max} изтегляния",

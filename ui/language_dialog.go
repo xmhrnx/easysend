@@ -41,7 +41,7 @@ func (d *languageDialog) open() { d.isOpen = true }
 
 func (d *languageDialog) choose(code string) {
 	d.isOpen = false
-	_ = d.u.eng.UpdateSettings(func(s *settings.Settings) { s.Language = code })
+	d.u.updateSettings(func(s *settings.Settings) { s.Language = code })
 	d.u.SetLanguage(code)
 }
 

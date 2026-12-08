@@ -34,7 +34,7 @@ func newAccentPicker(u *UI) *accentPicker {
 					Align: giode.AlignCenter, Justify: giode.JustifyCenter,
 				}, mark))
 		}).Label(tr(ac.Name)).OnClick(func(giode.ClickEvent) {
-			_ = u.eng.UpdateSettings(func(s *settings.Settings) { s.Accent = i })
+			u.updateSettings(func(s *settings.Settings) { s.Accent = i })
 			u.ApplyTheme()
 		})
 		a.swatch = append(a.swatch, p)

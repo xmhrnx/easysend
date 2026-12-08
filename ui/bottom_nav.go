@@ -22,7 +22,7 @@ func newBottomNav(u *UI) *bottomNav {
 	return b
 }
 
-func (b *bottomNav) item(e navEntry, ps giode.PressState) giode.Element {
+func (b *bottomNav) item(e navEntry, _ giode.PressState) giode.Element {
 	active := b.u.current == e.screen
 	fg := "theme.muted"
 	pill := "transparent"

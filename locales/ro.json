@@ -243,6 +243,7 @@
  "wants to send you a message": "vrea să-ți trimită un mesaj",
  "wants to send you {files} · {size}": "vrea să-ți trimită {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} sau {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} din {total}",
  "{done}/{max} downloads": "{done}/{max} descărcări",

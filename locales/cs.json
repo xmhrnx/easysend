@@ -243,6 +243,7 @@
  "wants to send you a message": "vám chce poslat zprávu",
  "wants to send you {files} · {size}": "vám chce poslat {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} nebo {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} z {total}",
  "{done}/{max} downloads": "{done}/{max} stažení",

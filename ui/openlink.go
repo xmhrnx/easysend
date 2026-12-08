@@ -41,7 +41,7 @@ func (u *UI) ReceiveShare(s giode.SharedContent) {
 		var added []item.Item
 		for _, f := range s.Files {
 			it, err := pickedItem(f)
-			f.Close()
+			f.Close() //nolint:gosec // only read; pickedItem reports a failed copy
 			if err != nil {
 				name := f.Name
 				u.app.Post(func() {

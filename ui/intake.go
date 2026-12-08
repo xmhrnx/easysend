@@ -122,7 +122,7 @@ func (u *UI) pick(what string, picker func(context.Context) ([]giode.PickedFile,
 		var added []item.Item
 		for _, f := range files {
 			it, err := pickedItem(f)
-			f.Close()
+			f.Close() //nolint:gosec // only read; pickedItem reports a failed copy
 			if err != nil {
 				u.app.Post(func() {
 					u.toast(giode.ToastError, tr("Couldn't read {name}: {error}", "name", f.Name, "error", err.Error()))
@@ -146,12 +146,12 @@ func pickedItem(f giode.PickedFile) (item.Item, error) {
 		return item.Item{}, err
 	}
 	dst := item.SafeJoin(dir, f.Name)
-	out, err := os.Create(dst)
+	out, err := os.Create(dst) //nolint:gosec // dst is SafeJoin'ed into the app's own outbox
 	if err != nil {
 		return item.Item{}, err
 	}
 	if _, err := io.Copy(out, f); err != nil {
-		out.Close()
+		out.Close() //nolint:errcheck,gosec // the copy already failed; that's the error to report
 		return item.Item{}, err
 	}
 	if err := out.Close(); err != nil {

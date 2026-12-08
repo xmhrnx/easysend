@@ -243,6 +243,7 @@
  "wants to send you a message": "θέλει να σας στείλει ένα μήνυμα",
  "wants to send you {files} · {size}": "θέλει να σας στείλει {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} ή {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} από {total}",
  "{done}/{max} downloads": "{done}/{max} λήψεις",

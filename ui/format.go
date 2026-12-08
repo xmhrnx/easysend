@@ -48,18 +48,9 @@ func methodLabel(m transfer.Method) string {
 		return tr("Internet")
 	case transfer.Browser:
 		return tr("Browser")
+	case transfer.Nearby:
 	}
 	return tr("Nearby")
-}
-
-func methodIcon(m transfer.Method) string {
-	switch m {
-	case transfer.Internet:
-		return "globe"
-	case transfer.Browser:
-		return "link"
-	}
-	return "wifi"
 }
 
 // timeAgo formats a past time ("just now", "5 min ago", "Mar 3").

@@ -243,6 +243,7 @@
  "wants to send you a message": "haluaa lähettää sinulle viestin",
  "wants to send you {files} · {size}": "haluaa lähettää sinulle {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} tai {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} / {total}",
  "{done}/{max} downloads": "{done}/{max} latausta",

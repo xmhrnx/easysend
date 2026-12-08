@@ -20,7 +20,7 @@ func (s *settingsScreen) pickFolder() {
 				s.u.toast(giode.ToastError, tr("Couldn't choose the folder: {error}", "error", err.Error()))
 				return
 			}
-			_ = s.u.eng.UpdateSettings(func(st *settings.Settings) { st.DownloadDir = dir })
+			s.u.updateSettings(func(st *settings.Settings) { st.DownloadDir = dir })
 			s.u.toast(giode.ToastSuccess, tr("Received files now go to {folder}", "folder", dir))
 		})
 	}()

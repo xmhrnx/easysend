@@ -16,6 +16,7 @@ func (s *settingsScreen) upnpStatus() string {
 		return tr("Asking your router…")
 	case engine.PublicUnavailable:
 		return tr(st.Err)
+	case engine.PublicOff:
 	}
 	return tr("Asks your router (UPnP) to open a port so links work from anywhere.")
 }

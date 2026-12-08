@@ -95,7 +95,6 @@ func (p *selectionPanel) groupTabs() giode.Element {
 	}
 	tabs := make([]giode.Element, 0, n)
 	for i := range n {
-
 		items := p.u.groupItems(i)
 		tab := giode.Keyed("sendgroup", strconv.Itoa(i), func() *giode.PressableElement {
 			return giode.Pressable(func(giode.PressState) giode.Element { return giode.Box(giode.Styles{}) })

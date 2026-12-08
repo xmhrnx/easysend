@@ -46,7 +46,7 @@ func newSyncCard(u *UI) *syncCard {
 // syncCardFor returns the card of a folder, keeping its state across
 // frames.
 func (u *UI) syncCardFor(f engine.SyncedFolder) *syncCard {
-	c := giode.Keyed("syncfolder", f.ID, func() *syncCard { return newSyncCard(u) })
+	c := giode.Keyed(scope("syncfolder"), f.ID, func() *syncCard { return newSyncCard(u) })
 	c.f = f
 	return c
 }
@@ -54,7 +54,7 @@ func (u *UI) syncCardFor(f engine.SyncedFolder) *syncCard {
 func (c *syncCard) openFolder() {
 	root := c.f.Root
 	go func() {
-		err := os.MkdirAll(root, 0o755)
+		err := os.MkdirAll(root, 0o755) //nolint:gosec // a folder of the user's files, readable like their other folders
 		if err == nil {
 			err = open.Folder(context.Background(), c.u.app, root)
 		}
@@ -103,7 +103,7 @@ func (c *syncCard) peerRow(p engine.SyncPeer) giode.Element {
 	case f.Status.LastSync.IsZero():
 		sub = tr("Looking for it…")
 	}
-	remove := giode.Keyed("syncpeer", f.ID+p.FP, func() *iconbutton.Button {
+	remove := giode.Keyed(scope("syncpeer"), f.ID+"/"+p.FP, func() *iconbutton.Button {
 		return iconAction("x", tr("Stop syncing with this device"), nil)
 	})
 	remove.OnClick(func() {

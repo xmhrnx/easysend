@@ -243,6 +243,7 @@
  "wants to send you a message": "хоче надіслати вам повідомлення",
  "wants to send you {files} · {size}": "хоче надіслати вам {files} · {size}",
  "weekday.": "weekday.",
+ "{address} or {address_port}": "{address} або {address_port}",
  "{date} {time}": "{date} {time}",
  "{done} of {total}": "{done} з {total}",
  "{done}/{max} downloads": "{done}/{max} завантажень",
