@@ -116,6 +116,10 @@ linters:
       threshold: 100 # lower => stricter (tokens)
     errcheck:
       check-type-assertions: true
+      # Closing a response body we only read can't lose data, and there's
+      # nothing to do when it fails. Closes after writing stay checked.
+      exclude-functions:
+        - (io.ReadCloser).Close
     funlen:
       lines: 120
       statements: 80
