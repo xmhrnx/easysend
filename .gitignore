@@ -7,3 +7,6 @@
 agent/
 .claude/skills/
 skills-lock.json
+
+# Local Windows builds (GOOS=windows go build .)
+*.exe
