@@ -2,17 +2,16 @@ package engine
 
 import (
 	"context"
+	"easysend/internal/foldersync"
+	"easysend/internal/item"
+	"easysend/internal/localsend"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"time"
 
-	"github.com/xmhrnx/giode/ui/i18n"
-
-	"easysend/internal/foldersync"
-	"easysend/internal/item"
-	"easysend/internal/localsend"
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // SyncedFolder is a synced folder as the UI shows it.

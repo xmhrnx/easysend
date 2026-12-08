@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/input"
-	"github.com/xmhrnx/giode/ui/components/sheet"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
 )
 
 // addressDialog adds a device by its IP address.

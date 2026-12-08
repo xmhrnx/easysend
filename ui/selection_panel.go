@@ -1,10 +1,10 @@
 package ui
 
 import (
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-
 	"easysend/internal/item"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // selectionPanel lists what will be sent.
@@ -18,7 +18,8 @@ const selectionShown = 6
 
 func newSelectionPanel(u *UI) *selectionPanel {
 	small := giode.Styles{Color: "theme.muted", Background: colSurface3, BorderRadius: 10, FontSize: 13, Padding: giode.SymmetricInset(12, 6)}
-	return &selectionPanel{u: u,
+	return &selectionPanel{
+		u:        u,
 		clear:    giode.Button(tr("Clear"), small).Variant(giode.VariantGhost).OnClick(u.clearItems),
 		newGroup: giode.Button(tr("New group"), small).Variant(giode.VariantGhost).Icon(icon("plus", 15, "")).OnClick(u.newGroup),
 	}

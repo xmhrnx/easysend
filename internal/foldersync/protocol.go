@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -119,9 +121,7 @@ func (m *Manager) handleIndex(w http.ResponseWriter, r *http.Request) {
 	}
 	m.mu.Lock()
 	resp := indexResponse{Name: f.Name, Index: make(Index, len(f.st.Local))}
-	for p, e := range f.st.Local {
-		resp.Index[p] = e
-	}
+	maps.Copy(resp.Index, f.st.Local)
 	m.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
@@ -149,7 +149,7 @@ func (m *Manager) handleFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Length", fmt.Sprint(info.Size()))
+	w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
 	_, _ = io.Copy(w, file)
 }
 
@@ -240,7 +240,8 @@ func (e *statusErr) Error() string {
 func (m *Manager) sendInvite(ctx context.Context, fp, base string, req inviteRequest) error {
 	resp, err := m.do(ctx, fp, base, http.MethodPost, "/invite", req)
 	if err != nil {
-		if se, ok := err.(*statusErr); ok {
+		se := &statusErr{}
+		if errors.As(err, &se) {
 			switch se.code {
 			case http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusUnauthorized:
 				return ErrNotEasySend
@@ -255,7 +256,7 @@ func (m *Manager) sendInvite(ctx context.Context, fp, base string, req inviteReq
 }
 
 // ErrDeclined is an invitation the other device's user turned down.
-var ErrDeclined = fmt.Errorf("declined")
+var ErrDeclined = errors.New("declined")
 
 func (m *Manager) fetchIndex(ctx context.Context, fp, base, id string) (Index, error) {
 	resp, err := m.do(ctx, fp, base, http.MethodGet, "/"+id+"/index", nil)

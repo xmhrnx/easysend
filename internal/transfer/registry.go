@@ -2,14 +2,13 @@ package transfer
 
 import (
 	"context"
+	"easysend/internal/item"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
 	"sync"
 	"time"
-
-	"easysend/internal/item"
 )
 
 // Registry holds every transfer; it is safe for concurrent use.

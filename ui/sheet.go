@@ -1,8 +1,8 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/sheet"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
 )
 
 // newSheet is a modal panel: a bottom sheet on phones, a centered dialog

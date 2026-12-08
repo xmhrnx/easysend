@@ -2,6 +2,7 @@ package foldersync
 
 import (
 	"context"
+	"easysend/internal/localsend"
 	"errors"
 	"net/http"
 	"os"
@@ -10,8 +11,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"easysend/internal/localsend"
 )
 
 // device is a test EasySend: a nearby-protocol node with its own
@@ -68,7 +67,7 @@ func newDevice(t *testing.T, name string) *device {
 
 // rounds syncs every device's folders a few times, as their loops would.
 func rounds(devs ...*device) {
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		for _, d := range devs {
 			d.m.round()
 		}

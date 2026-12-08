@@ -1,11 +1,10 @@
 package ui
 
 import (
+	"easysend/internal/transfer"
 	"strconv"
 
-	"github.com/xmhrnx/giode"
-
-	"easysend/internal/transfer"
+	"github.com/xmhrnx/giode/v2"
 )
 
 func (r *receiveScreen) hero() giode.Element {

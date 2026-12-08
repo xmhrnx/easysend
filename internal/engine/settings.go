@@ -2,11 +2,11 @@ package engine
 
 import (
 	"context"
-	"errors"
-	"github.com/xmhrnx/giode/ui/i18n"
-
 	"easysend/internal/localsend"
 	"easysend/internal/settings"
+	"errors"
+
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // UpdateSettings changes the settings and applies what changed.

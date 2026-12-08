@@ -3,6 +3,7 @@ package localsend
 import (
 	"context"
 	"crypto/tls"
+	"easysend/internal/diag"
 	"errors"
 	"net"
 	"net/http"
@@ -10,8 +11,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"easysend/internal/diag"
 )
 
 // Config sets up a Node.

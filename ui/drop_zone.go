@@ -1,9 +1,9 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-
 	"easysend/ui/platform"
+
+	"github.com/xmhrnx/giode/v2"
 )
 
 // dropAction is one way to add something to send.
@@ -56,9 +56,11 @@ func actionTile(a *dropAction, primary bool, ps giode.PressState) giode.Element 
 	if ps.Pressed {
 		bg = colPressed
 	}
-	return giode.Stack(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 6, Padding: giode.SymmetricInset(4, 14),
-		BorderRadius: 16, BorderWidth: 1, BorderColor: giode.Color(border), Background: giode.Color(bg)},
+	return giode.Stack(giode.Styles{
+		Width: -1, Align: giode.AlignCenter, Gap: 6, Padding: giode.SymmetricInset(4, 14),
+		BorderRadius: 16, BorderWidth: 1, BorderColor: border, Background: bg,
+	},
 		icon(a.icon, 22, fg),
-		giode.Text(a.label, giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: giode.Color(fg)}),
+		giode.Text(a.label, giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: fg}),
 	)
 }

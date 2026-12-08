@@ -2,15 +2,14 @@ package engine
 
 import (
 	"context"
+	"easysend/internal/item"
+	"easysend/internal/settings"
+	"easysend/internal/transfer"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
-
-	"easysend/internal/item"
-	"easysend/internal/settings"
-	"easysend/internal/transfer"
 )
 
 func TestSpeedLoopback(t *testing.T) {
@@ -29,7 +28,7 @@ func TestSpeedLoopback(t *testing.T) {
 	for i := range buf {
 		buf[i] = byte(i * 7)
 	}
-	for i := 0; i < 1024; i++ {
+	for range 1024 {
 		f.Write(buf)
 	}
 	f.Close()
@@ -63,7 +62,7 @@ func TestSpeedManyFiles(t *testing.T) {
 	dir := t.TempDir()
 	buf := make([]byte, 256<<10)
 	var items []item.Item
-	for i := 0; i < 400; i++ {
+	for i := range 400 {
 		p := filepath.Join(dir, "photo"+strconv.Itoa(i)+".jpg")
 		_ = os.WriteFile(p, buf, 0o644)
 		it, _ := item.FromFile(p)

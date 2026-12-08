@@ -1,12 +1,12 @@
 package ui
 
 import (
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/iconbutton"
-
 	"easysend/internal/engine"
 	"easysend/internal/transfer"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
 )
 
 // transferRow is one transfer in a list, with its actions.
@@ -80,8 +80,10 @@ func (r *transferRow) Layout(gtx layout.Context) layout.Dimensions {
 		}
 		actions = append(actions, statusChip(t), r.remove)
 	}
-	return giode.Row(giode.Styles{Width: -1, Gap: 14, Align: giode.AlignCenter, Padding: giode.UniformInset(14), Background: "theme.surface",
-		BorderRadius: 18, BorderWidth: 1, BorderColor: "theme.border", Wrap: giode.WrapNoWrap},
+	return giode.Row(giode.Styles{
+		Width: -1, Gap: 14, Align: giode.AlignCenter, Padding: giode.UniformInset(14), Background: "theme.surface",
+		BorderRadius: 18, BorderWidth: 1, BorderColor: "theme.border", Wrap: giode.WrapNoWrap,
+	},
 		giode.Box(giode.Styles{Align: giode.AlignStart}, tile(dirIcon, 44, fg)),
 		giode.Stack(giode.Styles{Gap: 5, FlexGrow: 1}, info...),
 		giode.Row(giode.Styles{Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, actions...),

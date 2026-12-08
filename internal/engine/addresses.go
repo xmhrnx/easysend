@@ -1,9 +1,8 @@
 package engine
 
 import (
-	"strconv"
-
 	"easysend/internal/netutil"
+	"strconv"
 )
 
 // Self returns this device's name and addresses.

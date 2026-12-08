@@ -2,12 +2,11 @@ package main
 
 import (
 	"context"
-
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/device"
-	"github.com/xmhrnx/giode/system/files"
-
 	"easysend/ui/platform"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/device"
+	"github.com/xmhrnx/giode/v2/system/files"
 )
 
 // publisher moves received files to the system Downloads where the

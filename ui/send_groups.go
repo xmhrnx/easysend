@@ -1,11 +1,10 @@
 package ui
 
 import (
+	"easysend/internal/item"
 	"strconv"
 
-	"github.com/xmhrnx/giode"
-
-	"easysend/internal/item"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // The send list is split into groups, to send different things to
@@ -95,8 +94,8 @@ func (p *selectionPanel) groupTabs() giode.Element {
 		return nil
 	}
 	tabs := make([]giode.Element, 0, n)
-	for i := 0; i < n; i++ {
-		i := i
+	for i := range n {
+
 		items := p.u.groupItems(i)
 		tab := giode.Keyed("sendgroup", strconv.Itoa(i), func() *giode.PressableElement {
 			return giode.Pressable(func(giode.PressState) giode.Element { return giode.Box(giode.Styles{}) })
@@ -113,9 +112,11 @@ func (p *selectionPanel) groupTabs() giode.Element {
 			case ps.Hovered:
 				fg = "theme.text"
 			}
-			return giode.Row(giode.Styles{Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(12, 6), BorderRadius: 99,
-				BorderWidth: 1, BorderColor: giode.Color(border), Background: giode.Color(bg)},
-				giode.Text(groupName(i), giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: giode.Color(fg)}),
+			return giode.Row(giode.Styles{
+				Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(12, 6), BorderRadius: 99,
+				BorderWidth: 1, BorderColor: border, Background: bg,
+			},
+				giode.Text(groupName(i), giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: fg}),
 				giode.Text(strconv.Itoa(len(items)), giode.Styles{FontFamily: fontText, FontSize: 12, Color: "theme.muted"}))
 		})
 		tabs = append(tabs, tab)

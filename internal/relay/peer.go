@@ -2,6 +2,8 @@ package relay
 
 import (
 	"context"
+	"easysend/internal/diag"
+	"easysend/internal/webshare"
 	"encoding/json"
 	"errors"
 	"io"
@@ -11,9 +13,6 @@ import (
 	"time"
 
 	"github.com/pion/webrtc/v4"
-
-	"easysend/internal/diag"
-	"easysend/internal/webshare"
 )
 
 // iceServers find this device's public address for the direct
@@ -135,7 +134,6 @@ func (p *peer) signal(raw json.RawMessage) {
 		p.pending = nil
 		p.mu.Unlock()
 		for _, c := range outgoing {
-			c := c
 			p.send(signal{T: "ice", C: &c})
 		}
 		for _, c := range pending {
@@ -307,7 +305,7 @@ func (c *channel) sendRange(r request) error {
 				c.shares.RemoteBytes(id, int64(n))
 			}
 		}
-		if err != nil && !(errors.Is(err, io.EOF) && off >= end) {
+		if err != nil && (!errors.Is(err, io.EOF) || off < end) {
 			if errors.Is(err, io.EOF) {
 				return errors.New("the file got shorter while sending")
 			}

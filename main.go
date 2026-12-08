@@ -5,23 +5,22 @@ package main
 
 import (
 	"context"
-	"image"
-	"log"
-	"net/url"
-	"runtime"
-	"sync/atomic"
-
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/crash"
-	"github.com/xmhrnx/giode/system/notification"
-	"github.com/xmhrnx/giode/system/power"
-
 	"easysend/assets"
 	"easysend/internal/engine"
 	"easysend/internal/settings"
 	"easysend/locales"
 	"easysend/ui"
 	"easysend/ui/platform"
+	"image"
+	"log"
+	"net/url"
+	"runtime"
+	"sync/atomic"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/crash"
+	"github.com/xmhrnx/giode/v2/system/notification"
+	"github.com/xmhrnx/giode/v2/system/power"
 )
 
 func main() {

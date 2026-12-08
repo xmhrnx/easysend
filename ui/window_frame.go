@@ -1,11 +1,11 @@
 package ui
 
 import (
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/titlebar"
-
 	"easysend/ui/platform"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/titlebar"
 )
 
 // NativeFrame styles the system's window frame to match the app: its

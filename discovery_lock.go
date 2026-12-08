@@ -4,7 +4,7 @@ import (
 	"log"
 	"sync"
 
-	"github.com/xmhrnx/giode/system/multicast"
+	"github.com/xmhrnx/giode/v2/system/multicast"
 )
 
 // multicastLock lets Android deliver the multicast packets nearby

@@ -2,16 +2,15 @@ package ui
 
 import (
 	"context"
-	"os"
-
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/open"
-	"github.com/xmhrnx/giode/ui/components/iconbutton"
-
 	"easysend/internal/engine"
 	"easysend/internal/item"
 	"easysend/ui/platform"
+	"os"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
 )
 
 // syncCard is a synced folder: its status, its devices and actions.
@@ -116,7 +115,7 @@ func (c *syncCard) peerRow(p engine.SyncPeer) giode.Element {
 			})
 	})
 	return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
-		giode.Box(giode.Styles{Width: 8, Height: 8, BorderRadius: 4, Background: giode.Color(dot)}),
+		giode.Box(giode.Styles{Width: 8, Height: 8, BorderRadius: 4, Background: dot}),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
 			giode.Text(name, giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 14, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}),
 			giode.Text(sub, giode.Styles{FontFamily: fontText, FontSize: 12, Color: "theme.muted", MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}),
@@ -138,7 +137,7 @@ func (c *syncCard) content() giode.Element {
 		c.now,
 	)
 	statusRow := giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
-		giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(status, giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: giode.Color(color), MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis})),
+		giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(status, giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: color, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis})),
 		giode.Text(size, stSmall),
 	)
 	var peers []giode.Element

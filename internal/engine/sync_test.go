@@ -2,14 +2,13 @@ package engine
 
 import (
 	"context"
+	"easysend/internal/settings"
 	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
-
-	"easysend/internal/settings"
 )
 
 func TestFolderSync(t *testing.T) {

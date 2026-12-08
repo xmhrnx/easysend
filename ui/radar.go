@@ -1,15 +1,14 @@
 package ui
 
 import (
+	"easysend/ui/platform"
 	"math"
 	"sort"
 	"time"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/kit"
-	prop "github.com/xmhrnx/giode/ui/styles/properties"
-
-	"easysend/ui/platform"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/kit"
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 const (

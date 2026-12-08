@@ -2,12 +2,11 @@ package localsend
 
 import (
 	"context"
+	"easysend/internal/item"
 	"net/http"
 	"net/url"
 	"sync"
 	"time"
-
-	"easysend/internal/item"
 )
 
 // SendEvents reports a send's progress.

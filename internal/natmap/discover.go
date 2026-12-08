@@ -48,7 +48,7 @@ func discover(ctx context.Context) (*gateway, error) {
 }
 
 func header(resp, name string) string {
-	for _, line := range strings.Split(resp, "\r\n") {
+	for line := range strings.SplitSeq(resp, "\r\n") {
 		k, v, ok := strings.Cut(line, ":")
 		if ok && strings.EqualFold(strings.TrimSpace(k), name) {
 			return strings.TrimSpace(v)

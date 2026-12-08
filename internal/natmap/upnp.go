@@ -28,7 +28,7 @@ type gateway struct {
 // ErrNoGateway means no UPnP router answered.
 var ErrNoGateway = errors.New("no UPnP router found")
 
-// Map forwards external TCP port port on the router to port on this
+// Map forwards external TCP port on the router to port on this
 // device for lease (0: until removed), returning the public address.
 func Map(ctx context.Context, port int, desc string, lease time.Duration) (*Mapping, error) {
 	gw, err := discover(ctx)

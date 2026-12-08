@@ -1,12 +1,11 @@
 package ui
 
 import (
+	"easysend/internal/item"
 	"net/url"
 	"strings"
 
-	"github.com/xmhrnx/giode"
-
-	"easysend/internal/item"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // OpenLink handles a link that opened the app: a scanned internet code

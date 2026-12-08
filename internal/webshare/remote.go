@@ -2,14 +2,13 @@ package webshare
 
 import (
 	"crypto/subtle"
+	"easysend/internal/item"
+	"easysend/internal/transfer"
 	"errors"
 	"io"
 	"os"
 	"path"
 	"time"
-
-	"easysend/internal/item"
-	"easysend/internal/transfer"
 )
 
 // Remote access: the same shares, opened by a browser on another network
@@ -111,8 +110,10 @@ func (s *Server) RemoteDownload(token string, idx int, peer string) string {
 		return ""
 	}
 	it := sh.Items[idx]
-	return s.cfg.Transfers.Start(transfer.Transfer{Direction: transfer.Outgoing, Method: transfer.Browser, Peer: peer,
-		Files: []transfer.File{{Name: it.Name, Size: it.Size}}, Status: transfer.Active}, nil)
+	return s.cfg.Transfers.Start(transfer.Transfer{
+		Direction: transfer.Outgoing, Method: transfer.Browser, Peer: peer,
+		Files: []transfer.File{{Name: it.Name, Size: it.Size}}, Status: transfer.Active,
+	}, nil)
 }
 
 // RemoteBytes records progress of a remote download.

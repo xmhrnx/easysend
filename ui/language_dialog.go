@@ -1,12 +1,12 @@
 package ui
 
 import (
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/scroll"
-	"github.com/xmhrnx/giode/ui/components/sheet"
-
 	"easysend/internal/settings"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
 )
 
 // languageListHeight caps the language list, in dp; it scrolls past it.
@@ -59,9 +59,11 @@ func (d *languageDialog) row(name, code string, ps giode.PressState) giode.Eleme
 		fg = "theme.primary"
 		mark = icon("check", 18, "theme.primary")
 	}
-	return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(14, 12),
-		BorderRadius: 12, Background: giode.Color(bg)},
-		giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(name, giode.Styles{FontFamily: fontText, FontSize: 15, Color: giode.Color(fg)})),
+	return giode.Row(giode.Styles{
+		Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(14, 12),
+		BorderRadius: 12, Background: bg,
+	},
+		giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(name, giode.Styles{FontFamily: fontText, FontSize: 15, Color: fg})),
 		mark,
 	)
 }

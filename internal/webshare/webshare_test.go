@@ -3,6 +3,8 @@ package webshare
 import (
 	"archive/zip"
 	"bytes"
+	"easysend/internal/item"
+	"easysend/internal/transfer"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -12,9 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"easysend/internal/item"
-	"easysend/internal/transfer"
 )
 
 func start(t *testing.T) (*Server, string, string) {
@@ -95,7 +94,7 @@ func TestDropUpload(t *testing.T) {
 	resp.Body.Close()
 	out.Batch = strings.Split(strings.Split(string(b), `"batch":"`)[1], `"`)[0]
 	resp, err = http.Post(base+"/r/droptok/file?batch="+out.Batch+"&i=0", "application/octet-stream", bytes.NewReader([]byte("abc")))
-	if err != nil || resp.StatusCode != 200 {
+	if err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatal(err, resp.Status)
 	}
 	got, err := os.ReadFile(filepath.Join(dl, "a.txt"))

@@ -2,13 +2,12 @@ package engine
 
 import (
 	"crypto/sha256"
+	"easysend/internal/item"
 	"encoding/hex"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
-
-	"easysend/internal/item"
 )
 
 // TestRelayServe keeps two links open through a local relay, for a
@@ -26,7 +25,7 @@ func TestRelayServe(t *testing.T) {
 	f, _ := os.Create(big)
 	buf := make([]byte, 1<<20)
 	h := sha256.New()
-	for i := 0; i < 40; i++ {
+	for i := range 40 {
 		for j := range buf {
 			buf[j] = byte(i*7 + j)
 		}
@@ -39,7 +38,7 @@ func TestRelayServe(t *testing.T) {
 	open := e.CreateShare([]item.Item{it, note}, ShareOptions{})
 	locked := e.CreateShare([]item.Item{it}, ShareOptions{PIN: "4321"})
 	url := func(token string) string {
-		for i := 0; i < 100; i++ {
+		for range 100 {
 			for _, s := range e.Shares() {
 				if s.Token == token && s.AnywhereURL != "" {
 					return s.AnywhereURL

@@ -1,9 +1,8 @@
 package wormhole
 
 import (
-	"testing"
-
 	"easysend/internal/item"
+	"testing"
 )
 
 func TestNormalizeCode(t *testing.T) {

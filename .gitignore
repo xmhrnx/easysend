@@ -1,3 +1,9 @@
 /dist/
 *.keystore
 *.jks
+
+# Agent skills installed locally (npx skills add): kept out of the app
+.agents/
+agent/
+.claude/skills/
+skills-lock.json

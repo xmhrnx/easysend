@@ -2,6 +2,7 @@ package localsend
 
 import (
 	"context"
+	"easysend/internal/diag"
 	"encoding/json"
 	"net"
 	"strconv"
@@ -9,8 +10,6 @@ import (
 	"time"
 
 	"golang.org/x/net/ipv4"
-
-	"easysend/internal/diag"
 )
 
 type discovery struct {

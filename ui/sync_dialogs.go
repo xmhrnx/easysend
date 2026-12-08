@@ -2,16 +2,15 @@ package ui
 
 import (
 	"context"
+	"easysend/internal/engine"
 	"errors"
 	"strings"
 	"time"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/input"
-	"github.com/xmhrnx/giode/ui/components/sheet"
-
-	"easysend/internal/engine"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
 )
 
 // newFolderDialog names a new synced folder, on phones: it's made in
@@ -140,7 +139,7 @@ func (d *syncDevicesDialog) row(p engine.Peer) giode.Element {
 		case ps.Hovered:
 			border = "theme.primary"
 		}
-		var trail giode.Element = icon("plus", 18, "theme.primary")
+		trail := icon("plus", 18, "theme.primary")
 		switch {
 		case shared:
 			trail = chip(tr("Syncing"), "theme.success")
@@ -151,8 +150,10 @@ func (d *syncDevicesDialog) row(p engine.Peer) giode.Element {
 		if sub == "" {
 			sub = p.IP
 		}
-		return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(12, 10),
-			BorderRadius: 14, BorderWidth: 1, BorderColor: giode.Color(border), Background: giode.Color(bg)},
+		return giode.Row(giode.Styles{
+			Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(12, 10),
+			BorderRadius: 14, BorderWidth: 1, BorderColor: border, Background: bg,
+		},
 			orb(deviceIcon(p.DeviceType), 38),
 			giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
 				giode.Text(p.Alias, giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 14, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}),

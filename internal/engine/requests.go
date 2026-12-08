@@ -2,12 +2,12 @@ package engine
 
 import (
 	"context"
-	"github.com/xmhrnx/giode/ui/i18n"
-	"time"
-
 	"easysend/internal/item"
 	"easysend/internal/localsend"
 	"easysend/internal/settings"
+	"time"
+
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // Request is an incoming nearby transfer waiting for the user.

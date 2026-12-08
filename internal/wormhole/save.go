@@ -3,11 +3,10 @@ package wormhole
 import (
 	"archive/zip"
 	"context"
+	"easysend/internal/item"
 	"io"
 	"os"
 	"path/filepath"
-
-	"easysend/internal/item"
 )
 
 type countingReader struct {

@@ -4,7 +4,7 @@ import (
 	"strconv"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // sidebar is the navigation column on wide windows.
@@ -17,7 +17,6 @@ type sidebar struct {
 func newSidebar(u *UI) *sidebar {
 	s := &sidebar{u: u}
 	for _, e := range navEntries {
-		e := e
 		p := giode.Pressable(func(ps giode.PressState) giode.Element { return s.item(e, ps) }).
 			Label(tr(e.label)).
 			OnClick(func(giode.ClickEvent) { u.Go(e.screen) })
@@ -46,13 +45,13 @@ func (s *sidebar) item(e navEntry, ps giode.PressState) giode.Element {
 	}
 	kids := []giode.Element{
 		icon(e.icon, 20, ic),
-		giode.Text(tr(e.label), giode.Styles{FontFamily: fontText, FontSize: 14.5, FontWeight: weight, Color: giode.Color(fg)}),
+		giode.Text(tr(e.label), giode.Styles{FontFamily: fontText, FontSize: 14.5, FontWeight: weight, Color: fg}),
 		spacer(),
 	}
 	if n := s.u.badge(e.screen); n > 0 {
 		kids = append(kids, chip(strconv.Itoa(n), "theme.primary"))
 	}
-	return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Padding: giode.SymmetricInset(14, 11), BorderRadius: 12, Background: giode.Color(bg), BorderWidth: 1, BorderColor: giode.Color(border), Wrap: giode.WrapNoWrap}, kids...)
+	return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Padding: giode.SymmetricInset(14, 11), BorderRadius: 12, Background: bg, BorderWidth: 1, BorderColor: border, Wrap: giode.WrapNoWrap}, kids...)
 }
 
 func (s *sidebar) Layout(gtx layout.Context) layout.Dimensions {
@@ -74,8 +73,10 @@ func (s *sidebar) Layout(gtx layout.Context) layout.Dimensions {
 		kids = append(kids, s.self)
 	}
 	safe := giode.SafeArea()
-	return giode.Stack(giode.Styles{Width: dpW(252 + safe.Left), Height: -1, Gap: 4, Background: "theme.surface",
-		Padding: giode.Inset{Top: 16 + s.u.topInset(), Bottom: 16 + safe.Bottom, Left: 16 + safe.Left, Right: 16}},
+	return giode.Stack(giode.Styles{
+		Width: dpW(252 + safe.Left), Height: -1, Gap: 4, Background: "theme.surface",
+		Padding: giode.Inset{Top: 16 + s.u.topInset(), Bottom: 16 + safe.Bottom, Left: 16 + safe.Left, Right: 16},
+	},
 		kids...,
 	).Layout(gtx)
 }

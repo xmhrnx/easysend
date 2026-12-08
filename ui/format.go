@@ -1,13 +1,12 @@
 package ui
 
 import (
-	"path"
-	"strings"
-	"time"
-
 	"easysend/internal/item"
 	"easysend/internal/localsend"
 	"easysend/internal/transfer"
+	"path"
+	"strings"
+	"time"
 )
 
 // deviceIcon names the icon for a LocalSend device type.

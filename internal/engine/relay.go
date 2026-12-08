@@ -3,11 +3,10 @@ package engine
 import (
 	"context"
 	"crypto/rand"
-	"encoding/hex"
-	"os"
-
 	"easysend/internal/relay"
 	"easysend/internal/settings"
+	"encoding/hex"
+	"os"
 )
 
 // relayBase is EasySend's relay; EASYSEND_RELAY points elsewhere (tests,

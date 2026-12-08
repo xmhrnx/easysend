@@ -1,14 +1,14 @@
 package ui
 
 import (
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/input"
-	"github.com/xmhrnx/giode/ui/components/sheet"
-
 	"easysend/internal/engine"
 	"easysend/internal/item"
 	"easysend/internal/transfer"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
 )
 
 // pendingSend is a nearby send that may need a PIN.

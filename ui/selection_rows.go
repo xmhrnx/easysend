@@ -1,10 +1,10 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/iconbutton"
-
 	"easysend/internal/item"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
 )
 
 func (p *selectionPanel) row(it item.Item) giode.Element {

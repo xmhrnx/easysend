@@ -2,10 +2,10 @@ package engine
 
 import (
 	"context"
-	"github.com/xmhrnx/giode/ui/i18n"
+	"easysend/internal/natmap"
 	"time"
 
-	"easysend/internal/natmap"
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // PublicState is where opening the browser pages to the internet stands.

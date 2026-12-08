@@ -1,10 +1,10 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-	prop "github.com/xmhrnx/giode/ui/styles/properties"
-
 	"easysend/internal/settings"
+
+	"github.com/xmhrnx/giode/v2"
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // accent is a metallic tone the user can pick. Solid draws lines, text and
@@ -35,12 +35,12 @@ func currentAccent(s settings.Settings) accent {
 func applyTheme(s settings.Settings, systemDark bool) {
 	a := currentAccent(s)
 	giode.SetPalette(giode.ModeDark, giode.Palette{
-		Primary: giode.Color(a.Solid), Accent: giode.Color(a.Solid), Secondary: giode.Color(a.Solid),
+		Primary: a.Solid, Accent: a.Solid, Secondary: a.Solid,
 		Background: "#0A0A0B", Surface: "#141416", Text: "#EDEDEF", Muted: "#8E8E96", Border: "#26262B",
 		OnPrimary: "#0A0A0B", Success: "#8CC08A", Warning: "#E0A85A", Danger: "#E07A66", Info: "#A1A1AA",
 	})
 	giode.SetPalette(giode.ModeLight, giode.Palette{
-		Primary: giode.Color(a.To), Accent: giode.Color(a.To), Secondary: giode.Color(a.To),
+		Primary: a.To, Accent: a.To, Secondary: a.To,
 		Background: "#F4F4F6", Surface: "#FFFFFF", Text: "#18181B", Muted: "#6B6B74", Border: "#E4E4E8",
 		OnPrimary: "#FFFFFF", Success: "#4C8A4A", Warning: "#A8681A", Danger: "#B9442E", Info: "#52525B",
 	})
@@ -110,15 +110,15 @@ func orb(iconName string, size int) giode.Element {
 func tile(iconName string, size int, fg string) giode.Element {
 	return giode.Box(giode.Styles{
 		Width: prop.Width(size), Height: prop.Height(size), BorderRadius: prop.BorderRadius(size * 3 / 10),
-		BorderWidth: 1, BorderColor: giode.Color(line(fg)),
+		BorderWidth: 1, BorderColor: line(fg),
 		Align: giode.AlignCenter, Justify: giode.JustifyCenter,
 	}, icon(iconName, size/2, fg))
 }
 
 // chip is a small outlined label in fg.
 func chip(text, fg string) giode.Element {
-	return giode.Box(giode.Styles{BorderRadius: 99, BorderWidth: 1, BorderColor: giode.Color(line(fg)), Padding: giode.SymmetricInset(10, 3)},
-		giode.Text(text, giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 12, Color: giode.Color(fg)}))
+	return giode.Box(giode.Styles{BorderRadius: 99, BorderWidth: 1, BorderColor: line(fg), Padding: giode.SymmetricInset(10, 3)},
+		giode.Text(text, giode.Styles{FontFamily: fontText, FontWeight: giode.FontWeightMedium, FontSize: 12, Color: fg}))
 }
 
 // spacer grows to fill a row.

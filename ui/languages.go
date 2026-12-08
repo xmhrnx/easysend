@@ -3,8 +3,8 @@ package ui
 import (
 	"slices"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/i18n"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // language is a translation EasySend ships, named in its own script.

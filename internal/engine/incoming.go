@@ -2,17 +2,17 @@ package engine
 
 import (
 	"context"
+	"easysend/internal/item"
+	"easysend/internal/localsend"
+	"easysend/internal/transfer"
 	"errors"
-	"github.com/xmhrnx/giode/ui/i18n"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"sync"
 
-	"easysend/internal/item"
-	"easysend/internal/localsend"
-	"easysend/internal/transfer"
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // sink saves the files of an accepted nearby transfer.

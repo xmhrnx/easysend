@@ -2,10 +2,10 @@ package engine
 
 import (
 	"context"
-	"github.com/xmhrnx/giode/ui/i18n"
-
 	"easysend/internal/transfer"
 	"easysend/internal/wormhole"
+
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // ReceiveInternet connects with a code and saves what was sent; it

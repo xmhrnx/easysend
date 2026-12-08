@@ -1,10 +1,10 @@
 package ui
 
 import (
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-
 	"easysend/internal/settings"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // accentPicker shows the accent colors as swatches.
@@ -16,7 +16,6 @@ type accentPicker struct {
 func newAccentPicker(u *UI) *accentPicker {
 	a := &accentPicker{u: u}
 	for i, ac := range accents {
-		i, ac := i, ac
 		p := giode.Pressable(func(ps giode.PressState) giode.Element {
 			selected := u.eng.Settings.Get().Accent == i
 			ring := "transparent"
@@ -29,9 +28,11 @@ func newAccentPicker(u *UI) *accentPicker {
 			if selected {
 				mark = icon("check", 16, "#FFFFFF")
 			}
-			return giode.Box(giode.Styles{Padding: giode.UniformInset(3), BorderRadius: 20, BorderWidth: 2, BorderColor: giode.Color(ring)},
-				giode.Box(giode.Styles{Width: 30, Height: 30, BorderRadius: 15, BackgroundGradient: giode.Linear(135, giode.Color(ac.From), giode.Color(ac.To)),
-					Align: giode.AlignCenter, Justify: giode.JustifyCenter}, mark))
+			return giode.Box(giode.Styles{Padding: giode.UniformInset(3), BorderRadius: 20, BorderWidth: 2, BorderColor: ring},
+				giode.Box(giode.Styles{
+					Width: 30, Height: 30, BorderRadius: 15, BackgroundGradient: giode.Linear(135, ac.From, ac.To),
+					Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+				}, mark))
 		}).Label(tr(ac.Name)).OnClick(func(giode.ClickEvent) {
 			_ = u.eng.UpdateSettings(func(s *settings.Settings) { s.Accent = i })
 			u.ApplyTheme()

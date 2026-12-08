@@ -1,9 +1,9 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-
 	"easysend/ui/platform"
+
+	"github.com/xmhrnx/giode/v2"
 )
 
 func (s *sidebar) deviceCard(ps giode.PressState) giode.Element {
@@ -17,7 +17,7 @@ func (s *sidebar) deviceCard(ps giode.PressState) giode.Element {
 	if !st.Discoverable {
 		status, dot = tr("Hidden"), "theme.muted"
 	}
-	return giode.Stack(giode.Styles{Width: -1, Gap: 10, Padding: giode.UniformInset(14), BorderRadius: 16, Background: giode.Color(bg)},
+	return giode.Stack(giode.Styles{Width: -1, Gap: 10, Padding: giode.UniformInset(14), BorderRadius: 16, Background: bg},
 		giode.Text(tr("THIS DEVICE"), stOverline),
 		giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
 			orb(deviceIcon(platform.DeviceType), 34),
@@ -27,7 +27,7 @@ func (s *sidebar) deviceCard(ps giode.PressState) giode.Element {
 			),
 		),
 		giode.Row(giode.Styles{Gap: 6, Align: giode.AlignCenter},
-			giode.Box(giode.Styles{Width: 7, Height: 7, BorderRadius: 4, Background: giode.Color(dot)}),
+			giode.Box(giode.Styles{Width: 7, Height: 7, BorderRadius: 4, Background: dot}),
 			giode.Text(status, stSmall),
 		),
 	)

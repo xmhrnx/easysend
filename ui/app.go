@@ -3,18 +3,19 @@ package ui
 
 import (
 	"bytes"
-	"gioui.org/layout"
-	"image"
-	_ "image/png" // logo decoding
-
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/services/support"
-	prop "github.com/xmhrnx/giode/ui/styles/properties"
-
 	"easysend/assets"
 	"easysend/internal/engine"
 	"easysend/internal/item"
 	"easysend/ui/platform"
+	"image"
+
+	_ "image/png" // logo decoding
+
+	"gioui.org/layout"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/services/support"
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // screen identifies a page of the app.

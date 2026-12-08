@@ -153,7 +153,7 @@ folders = true
 # rerun `giode ci -f` after changing it). Builds only when a GitHub release
 # is published, and attaches the packages to that release. After
 # regenerating, redo two edits by hand: pin the CLI
-# (giode-cli/cmd/giode@v0.1.39-alpha.1, not @latest) and use
+# (giode-cli/cmd/giode@v0.1.42-alpha.1, not @latest) and use
 # go-version-file: go.mod instead of go-version: stable.
 [ci]
 trigger = "release"

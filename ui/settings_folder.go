@@ -2,12 +2,11 @@ package ui
 
 import (
 	"context"
+	"easysend/internal/settings"
 	"errors"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/files"
-
-	"easysend/internal/settings"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
 )
 
 func (s *settingsScreen) pickFolder() {

@@ -1,13 +1,12 @@
 package ui
 
 import (
+	"easysend/internal/transfer"
 	"strings"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/iconbutton"
-
-	"easysend/internal/transfer"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
 )
 
 // codeCard shows the code of an internet transfer, with a QR code

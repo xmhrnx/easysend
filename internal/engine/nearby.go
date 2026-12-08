@@ -2,14 +2,14 @@ package engine
 
 import (
 	"context"
-	"errors"
-	"github.com/xmhrnx/giode/ui/i18n"
-	"time"
-
 	"easysend/internal/item"
 	"easysend/internal/localsend"
 	"easysend/internal/settings"
 	"easysend/internal/transfer"
+	"errors"
+	"time"
+
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // Peer is a nearby device as the UI shows it.

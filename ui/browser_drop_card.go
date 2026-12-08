@@ -1,12 +1,12 @@
 package ui
 
 import (
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/segmented"
-	"github.com/xmhrnx/giode/ui/components/toggle"
-
 	"easysend/internal/settings"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/segmented"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
 )
 
 // browserDropCard lets people without the app upload from a browser.

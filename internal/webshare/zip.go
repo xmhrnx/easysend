@@ -3,13 +3,12 @@ package webshare
 import (
 	"archive/zip"
 	"context"
+	"easysend/internal/item"
+	"easysend/internal/transfer"
 	"io"
 	"net/http"
 	"strings"
 	"time"
-
-	"easysend/internal/item"
-	"easysend/internal/transfer"
 )
 
 func (s *Server) handleZip(w http.ResponseWriter, r *http.Request) {

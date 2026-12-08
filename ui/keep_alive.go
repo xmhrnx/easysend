@@ -5,7 +5,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/xmhrnx/giode/system/power"
+	"github.com/xmhrnx/giode/v2/system/power"
 )
 
 // ReceivesInBackground says whether the app should keep receiving after

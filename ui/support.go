@@ -2,15 +2,14 @@ package ui
 
 import (
 	"context"
-	"strconv"
-
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/services/store"
-	"github.com/xmhrnx/giode/services/support"
-	"github.com/xmhrnx/giode/system/open"
-
 	"easysend/internal/diag"
 	"easysend/internal/netutil"
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/services/store"
+	"github.com/xmhrnx/giode/v2/services/support"
+	"github.com/xmhrnx/giode/v2/system/open"
 )
 
 // Support settings. Reports become GitHub issues through the support

@@ -1,10 +1,9 @@
 package webshare
 
 import (
+	"easysend/internal/transfer"
 	"net/http"
 	"sync"
-
-	"easysend/internal/transfer"
 )
 
 type uploadBatch struct {

@@ -2,16 +2,15 @@ package engine
 
 import (
 	"context"
+	"easysend/internal/item"
+	"easysend/internal/localsend"
+	"easysend/internal/settings"
+	"easysend/internal/transfer"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
-
-	"easysend/internal/item"
-	"easysend/internal/localsend"
-	"easysend/internal/settings"
-	"easysend/internal/transfer"
 )
 
 func newEngine(t *testing.T, name string) *Engine {
@@ -33,7 +32,7 @@ func newEngine(t *testing.T, name string) *Engine {
 
 func waitFor(t *testing.T, cond func() bool) {
 	t.Helper()
-	for i := 0; i < 200; i++ {
+	for range 200 {
 		if cond() {
 			return
 		}

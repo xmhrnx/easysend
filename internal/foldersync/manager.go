@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"sort"
@@ -176,9 +177,7 @@ func (m *Manager) Folders() []View {
 		v := View{Folder: f.Folder, Status: f.status}
 		v.Peers = append([]Peer(nil), f.Peers...)
 		v.Status.Peers = make(map[string]PeerStatus, len(f.status.Peers))
-		for k, s := range f.status.Peers {
-			v.Status.Peers[k] = s
-		}
+		maps.Copy(v.Status.Peers, f.status.Peers)
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool {

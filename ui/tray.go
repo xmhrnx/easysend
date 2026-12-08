@@ -1,12 +1,11 @@
 package ui
 
 import (
-	"runtime"
-
-	"github.com/xmhrnx/giode"
-
 	"easysend/assets"
 	"easysend/internal/settings"
+	"runtime"
+
+	"github.com/xmhrnx/giode/v2"
 )
 
 // SetupTray puts EasySend in the system tray (menu bar on macOS).

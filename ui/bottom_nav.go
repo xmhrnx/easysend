@@ -2,7 +2,7 @@ package ui
 
 import (
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // bottomNav is the tab bar on narrow windows and phones.
@@ -14,7 +14,6 @@ type bottomNav struct {
 func newBottomNav(u *UI) *bottomNav {
 	b := &bottomNav{u: u}
 	for _, e := range navEntries {
-		e := e
 		p := giode.Pressable(func(ps giode.PressState) giode.Element { return b.item(e, ps) }, giode.Styles{FlexGrow: 1}).
 			Label(tr(e.label)).
 			OnClick(func(giode.ClickEvent) { u.Go(e.screen) })
@@ -35,8 +34,8 @@ func (b *bottomNav) item(e navEntry, ps giode.PressState) giode.Element {
 		ic = giode.Badge("").On(ic)
 	}
 	return giode.Stack(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 4, Padding: giode.SymmetricInset(0, 8)},
-		giode.Box(giode.Styles{BorderWidth: 1, BorderColor: giode.Color(pill), BorderRadius: 99, Padding: giode.SymmetricInset(18, 4)}, ic),
-		giode.Text(tr(e.label), giode.Styles{FontFamily: fontText, FontSize: 11.5, FontWeight: giode.FontWeightMedium, Color: giode.Color(fg)}),
+		giode.Box(giode.Styles{BorderWidth: 1, BorderColor: pill, BorderRadius: 99, Padding: giode.SymmetricInset(18, 4)}, ic),
+		giode.Text(tr(e.label), giode.Styles{FontFamily: fontText, FontSize: 11.5, FontWeight: giode.FontWeightMedium, Color: fg}),
 	)
 }
 
@@ -47,9 +46,11 @@ func (b *bottomNav) Layout(gtx layout.Context) layout.Dimensions {
 	}
 	// A floating pill over the page, which runs to the bottom edge
 	// behind it (see UI.View).
-	return giode.Row(giode.Styles{Width: -1, Padding: giode.SymmetricInset(4, 2), Wrap: giode.WrapNoWrap,
+	return giode.Row(giode.Styles{
+		Width: -1, Padding: giode.SymmetricInset(4, 2), Wrap: giode.WrapNoWrap,
 		Background: "theme.surface", BorderRadius: navRadius, BorderWidth: 1, BorderColor: "theme.border",
-		BoxShadow: giode.BoxShadow{Y: 8, Blur: 28, Color: "#00000030"}}, kids...).Layout(gtx)
+		BoxShadow: giode.BoxShadow{Y: 8, Blur: 28, Color: "#00000030"},
+	}, kids...).Layout(gtx)
 }
 
 // The floating tab bar's size, and how far it sits from the edges.

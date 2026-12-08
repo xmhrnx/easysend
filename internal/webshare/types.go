@@ -4,14 +4,13 @@
 package webshare
 
 import (
+	"easysend/internal/item"
+	"easysend/internal/transfer"
 	"net"
 	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"easysend/internal/item"
-	"easysend/internal/transfer"
 )
 
 // Share is a set of items offered through a link.

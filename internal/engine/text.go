@@ -2,17 +2,19 @@ package engine
 
 import (
 	"context"
-	"github.com/xmhrnx/giode/ui/i18n"
-	"time"
-
 	"easysend/internal/item"
 	"easysend/internal/localsend"
 	"easysend/internal/transfer"
+	"time"
+
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 func (e *Engine) recordText(method transfer.Method, from, text string) {
-	id := e.Transfers.Start(transfer.Transfer{Direction: transfer.Incoming, Method: method, Peer: from, Text: text,
-		Files: []transfer.File{{Name: i18n.Intl("Text message"), Size: int64(len(text))}}, Status: transfer.Active}, nil)
+	id := e.Transfers.Start(transfer.Transfer{
+		Direction: transfer.Incoming, Method: method, Peer: from, Text: text,
+		Files: []transfer.File{{Name: i18n.Intl("Text message"), Size: int64(len(text))}}, Status: transfer.Active,
+	}, nil)
 	e.Transfers.Finish(id, transfer.Done, nil)
 	e.notify(i18n.Intl("Message from {name}", "name", from), preview(text))
 }

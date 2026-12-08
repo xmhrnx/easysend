@@ -1,15 +1,14 @@
 package webshare
 
 import (
+	"easysend/internal/item"
+	"easysend/internal/transfer"
 	"encoding/json"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
-
-	"easysend/internal/item"
-	"easysend/internal/transfer"
 )
 
 func (s *Server) handleDrop(w http.ResponseWriter, r *http.Request) {

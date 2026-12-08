@@ -1,14 +1,13 @@
 package webshare
 
 import (
+	"easysend/internal/item"
+	"easysend/internal/transfer"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"strconv"
-
-	"easysend/internal/item"
-	"easysend/internal/transfer"
 )
 
 type stringErr string
@@ -40,8 +39,10 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 		serveItem(w, r, it, nil)
 		return
 	}
-	id := s.cfg.Transfers.Start(transfer.Transfer{Direction: transfer.Outgoing, Method: transfer.Browser, Peer: clientName(r),
-		Files: []transfer.File{{Name: it.Name, Size: it.Size}}, Status: transfer.Active}, nil)
+	id := s.cfg.Transfers.Start(transfer.Transfer{
+		Direction: transfer.Outgoing, Method: transfer.Browser, Peer: clientName(r),
+		Files: []transfer.File{{Name: it.Name, Size: it.Size}}, Status: transfer.Active,
+	}, nil)
 	err = serveItem(w, r, it, func(n int64) { s.cfg.Transfers.AddBytes(id, 0, n) })
 	s.finishDownload(sh, id, err, r)
 }

@@ -1,12 +1,11 @@
 package ui
 
 import (
+	"easysend/assets"
 	"fmt"
 
 	"gioui.org/font"
 	"gioui.org/font/opentype"
-
-	"easysend/assets"
 )
 
 // scriptFaces returns the Noto Sans faces for scripts Inter lacks, each under

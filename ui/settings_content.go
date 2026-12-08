@@ -1,12 +1,11 @@
 package ui
 
 import (
-	"runtime"
-
-	"github.com/xmhrnx/giode"
-
 	"easysend/internal/settings"
 	"easysend/ui/platform"
+	"runtime"
+
+	"github.com/xmhrnx/giode/v2"
 )
 
 func (s *settingsScreen) syncSwitches(cur settings.Settings) {

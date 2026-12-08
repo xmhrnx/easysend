@@ -2,16 +2,15 @@ package ui
 
 import (
 	"context"
+	"easysend/internal/item"
+	"easysend/ui/platform"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/files"
-
-	"easysend/internal/item"
-	"easysend/ui/platform"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
 )
 
 // AddPaths adds files or folders to the selection (drag and drop, "Open

@@ -24,8 +24,10 @@ func Defaults(downloadDir string) Settings {
 	}
 }
 
-var adjectives = []string{"Swift", "Bright", "Calm", "Clever", "Cosmic", "Golden", "Lucky", "Nimble", "Quiet", "Brave", "Silver", "Sunny"}
-var nouns = []string{"Falcon", "Otter", "Comet", "Maple", "Panda", "Orbit", "Fox", "Harbor", "Nova", "Lynx", "Pebble", "Willow"}
+var (
+	adjectives = []string{"Swift", "Bright", "Calm", "Clever", "Cosmic", "Golden", "Lucky", "Nimble", "Quiet", "Brave", "Silver", "Sunny"}
+	nouns      = []string{"Falcon", "Otter", "Comet", "Maple", "Panda", "Orbit", "Fox", "Harbor", "Nova", "Lynx", "Pebble", "Willow"}
+)
 
 func defaultName() string {
 	var b [2]byte

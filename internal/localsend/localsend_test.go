@@ -3,14 +3,13 @@ package localsend
 import (
 	"bytes"
 	"context"
+	"easysend/internal/item"
 	"errors"
 	"io"
 	"strconv"
 	"sync"
 	"testing"
 	"time"
-
-	"easysend/internal/item"
 )
 
 type memSink struct {

@@ -2,14 +2,13 @@ package localsend
 
 import (
 	"context"
+	"easysend/internal/diag"
+	"easysend/internal/netutil"
 	"net"
 	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"easysend/internal/diag"
-	"easysend/internal/netutil"
 )
 
 // Refresh announces again and scans the local subnets for devices that

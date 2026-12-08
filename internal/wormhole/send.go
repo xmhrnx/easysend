@@ -2,14 +2,13 @@ package wormhole
 
 import (
 	"context"
+	"easysend/internal/item"
 	"errors"
 	"fmt"
 	"os"
 	"strings"
 
 	ww "github.com/psanford/wormhole-william/wormhole"
-
-	"easysend/internal/item"
 )
 
 // Send offers items and returns the code the receiver types. The returned
@@ -87,7 +86,7 @@ func entries(items []item.Item) []ww.DirectoryEntry {
 		if single {
 			name = strings.TrimPrefix(name, it.Group+"/")
 		}
-		it := it
+
 		out = append(out, ww.DirectoryEntry{Path: name, Mode: 0o644, Reader: it.Open})
 	}
 	return out

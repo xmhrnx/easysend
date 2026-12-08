@@ -1,14 +1,13 @@
 package ui
 
 import (
-	"time"
-
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-
 	"easysend/internal/engine"
 	"easysend/internal/item"
 	"easysend/internal/transfer"
+	"time"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // internetPanel sends anywhere with a short code (Magic Wormhole).

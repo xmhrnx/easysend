@@ -2,11 +2,10 @@ package localsend
 
 import (
 	"context"
+	"easysend/internal/item"
 	"io"
 	"net/http"
 	"net/url"
-
-	"easysend/internal/item"
 )
 
 type progressReader struct {

@@ -2,7 +2,7 @@ package ui
 
 import (
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 func (d *dropZone) Layout(gtx layout.Context) layout.Dimensions {
@@ -39,8 +39,10 @@ func (d *dropZone) wide() giode.Element {
 	}
 	actions := giode.Row(giode.Styles{Gap: 10, Justify: giode.JustifyCenter}, buttons...)
 	if len(d.u.items) > 0 {
-		return giode.Row(giode.Styles{Width: -1, Gap: 14, Align: giode.AlignCenter, Padding: giode.UniformInset(16), BorderRadius: 20,
-			Background: giode.Color(bg), BorderWidth: 1, BorderColor: giode.Color(border)},
+		return giode.Row(giode.Styles{
+			Width: -1, Gap: 14, Align: giode.AlignCenter, Padding: giode.UniformInset(16), BorderRadius: 20,
+			Background: bg, BorderWidth: 1, BorderColor: border,
+		},
 			orb("plus", 40),
 			giode.Stack(giode.Styles{Gap: 2, FlexGrow: 1},
 				giode.Text(tr("Add more"), stStrong),
@@ -52,8 +54,10 @@ func (d *dropZone) wide() giode.Element {
 	if dragging {
 		title = tr("Release to add")
 	}
-	return giode.Stack(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 10, Padding: giode.Inset{Top: 34, Bottom: 30, Left: 20, Right: 20},
-		BorderRadius: 26, Background: giode.Color(bg), BorderWidth: 1, BorderColor: giode.Color(border)},
+	return giode.Stack(giode.Styles{
+		Width: -1, Align: giode.AlignCenter, Gap: 10, Padding: giode.Inset{Top: 34, Bottom: 30, Left: 20, Right: 20},
+		BorderRadius: 26, Background: bg, BorderWidth: 1, BorderColor: border,
+	},
 		orb("upload", 72),
 		giode.Box(giode.Styles{Height: 6}),
 		giode.Text(title, giode.Styles{FontFamily: fontDisplay, FontWeight: giode.FontWeightBold, FontSize: 22, Color: "theme.text", TextAlign: giode.TextAlignCenter}),

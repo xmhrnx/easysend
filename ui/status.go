@@ -1,10 +1,10 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-
 	"easysend/internal/item"
 	"easysend/internal/transfer"
+
+	"github.com/xmhrnx/giode/v2"
 )
 
 // statusText describes a transfer's state in a few words.

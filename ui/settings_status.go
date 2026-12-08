@@ -1,11 +1,10 @@
 package ui
 
 import (
+	"easysend/internal/engine"
 	"strconv"
 
-	"github.com/xmhrnx/giode"
-
-	"easysend/internal/engine"
+	"github.com/xmhrnx/giode/v2"
 )
 
 func (s *settingsScreen) upnpStatus() string {

@@ -1,10 +1,10 @@
 package transfer
 
 import (
-	"github.com/xmhrnx/giode/ui/i18n"
-
 	"easysend/locales"
 	"testing"
+
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 func TestRegistry(t *testing.T) {

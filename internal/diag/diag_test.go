@@ -6,7 +6,7 @@ import (
 )
 
 func TestKeepsLatest(t *testing.T) {
-	for i := 0; i < keep+10; i++ {
+	for i := range keep + 10 {
 		Logf("line %d", i)
 	}
 	got := strings.Split(Lines(), "\n")

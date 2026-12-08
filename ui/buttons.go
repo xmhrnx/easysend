@@ -1,9 +1,9 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/iconbutton"
-	"github.com/xmhrnx/giode/ui/components/toggle"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
 )
 
 // primaryStyles are the call-to-action buttons: an accent outline and
@@ -25,8 +25,10 @@ func primaryButton(label, iconName string, fn func()) *giode.ButtonElement {
 
 // softButton is a quiet button with a neutral outline.
 func softButton(label, iconName string, fn func()) *giode.ButtonElement {
-	b := giode.Button(label, giode.Styles{BorderColor: "theme.border", Background: "theme.text", Color: "theme.text", BorderWidth: 1,
-		BorderRadius: 12, FontSize: 14, Padding: giode.SymmetricInset(16, 10)}).
+	b := giode.Button(label, giode.Styles{
+		BorderColor: "theme.border", Background: "theme.text", Color: "theme.text", BorderWidth: 1,
+		BorderRadius: 12, FontSize: 14, Padding: giode.SymmetricInset(16, 10),
+	}).
 		Variant(giode.VariantOutlined).OnClick(fn)
 	if iconName != "" {
 		b.Icon(icon(iconName, 17, ""))

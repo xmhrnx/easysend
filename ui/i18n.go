@@ -1,13 +1,12 @@
 package ui
 
 import (
+	"easysend/internal/transfer"
 	"strconv"
 	"time"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/i18n"
-
-	"easysend/internal/transfer"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // tr translates a message. The English text is the key, so a string the

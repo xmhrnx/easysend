@@ -8,15 +8,14 @@ package relay
 
 import (
 	"context"
+	"easysend/internal/diag"
+	"easysend/internal/webshare"
 	"encoding/json"
 	"strings"
 	"sync"
 	"time"
 
 	"nhooyr.io/websocket"
-
-	"easysend/internal/diag"
-	"easysend/internal/webshare"
 )
 
 // Shares is what this device offers: its browser links.

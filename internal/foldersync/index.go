@@ -201,7 +201,7 @@ func cleanPath(p string) string {
 	if c != p || c == "." || c == ".." || strings.HasPrefix(c, "../") {
 		return ""
 	}
-	for _, part := range strings.Split(c, "/") {
+	for part := range strings.SplitSeq(c, "/") {
 		if part == "" || part == "." || part == ".." || ignored(part) {
 			return ""
 		}

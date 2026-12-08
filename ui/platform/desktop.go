@@ -3,10 +3,9 @@
 package platform
 
 import (
+	"easysend/internal/localsend"
 	"os"
 	"path/filepath"
-
-	"easysend/internal/localsend"
 )
 
 // IsDesktop is true on Windows, macOS and Linux.

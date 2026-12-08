@@ -1,10 +1,9 @@
 package webshare
 
 import (
+	"easysend/internal/diag"
 	"net/http"
 	"strings"
-
-	"easysend/internal/diag"
 )
 
 func (s *Server) routes() http.Handler {

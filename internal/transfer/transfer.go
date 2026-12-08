@@ -1,9 +1,10 @@
 package transfer
 
 import (
-	"github.com/xmhrnx/giode/ui/i18n"
 	"path/filepath"
 	"time"
+
+	"github.com/xmhrnx/giode/v2/ui/i18n"
 )
 
 // Progress is the completed fraction in [0, 1].

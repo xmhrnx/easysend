@@ -2,15 +2,14 @@ package engine
 
 import (
 	"context"
-	"easysend/internal/relay"
-	"sync"
-
 	"easysend/internal/foldersync"
 	"easysend/internal/localsend"
 	"easysend/internal/natmap"
+	"easysend/internal/relay"
 	"easysend/internal/settings"
 	"easysend/internal/transfer"
 	"easysend/internal/webshare"
+	"sync"
 )
 
 // Config sets up the engine.

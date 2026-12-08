@@ -1,11 +1,11 @@
 package ui
 
 import (
-	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/iconbutton"
-
 	"easysend/internal/engine"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
 )
 
 // deviceCard is a nearby device; clicking it sends the selection there.
@@ -55,8 +55,10 @@ func (c *deviceCard) content(ps giode.PressState) giode.Element {
 	if giode.Compact() {
 		size = giode.Styles{WidthPct: 47}
 	}
-	return giode.Stack(giode.Styles{Width: size.Width, WidthPct: size.WidthPct, Gap: 12, Padding: giode.UniformInset(16), Background: giode.Color(bg), BorderRadius: 20,
-		BorderWidth: 1, BorderColor: giode.Color(border), BoxShadow: shadow, Transition: giode.StyleTransition{Duration: 120e6}},
+	return giode.Stack(giode.Styles{
+		Width: size.Width, WidthPct: size.WidthPct, Gap: 12, Padding: giode.UniformInset(16), Background: bg, BorderRadius: 20,
+		BorderWidth: 1, BorderColor: border, BoxShadow: shadow, Transition: giode.StyleTransition{Duration: 120e6},
+	},
 		giode.Row(giode.Styles{Width: -1, Align: giode.AlignStart, Wrap: giode.WrapNoWrap},
 			orb(deviceIcon(p.DeviceType), 52),
 			spacer(),

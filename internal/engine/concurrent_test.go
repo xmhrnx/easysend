@@ -2,15 +2,14 @@ package engine
 
 import (
 	"context"
+	"easysend/internal/item"
+	"easysend/internal/settings"
+	"easysend/internal/transfer"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"testing"
-
-	"easysend/internal/item"
-	"easysend/internal/settings"
-	"easysend/internal/transfer"
 )
 
 // TestConcurrentSends sends to one device twice at once, and from a
@@ -46,7 +45,6 @@ func TestConcurrentSends(t *testing.T) {
 		{c, c.SendNearby(devC, []item.Item{mk("three")}, "")},
 	}
 	for _, s := range sends {
-		s := s
 		waitFor(t, func() bool { tr, _ := s.e.Transfers.Get(s.id); return tr.Status.Finished() })
 		if tr, _ := s.e.Transfers.Get(s.id); tr.Status != transfer.Done {
 			t.Fatalf("%+v", tr)

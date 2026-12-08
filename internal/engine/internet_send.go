@@ -2,11 +2,10 @@ package engine
 
 import (
 	"context"
-	"errors"
-
 	"easysend/internal/item"
 	"easysend/internal/transfer"
 	"easysend/internal/wormhole"
+	"errors"
 )
 
 func (e *Engine) wormholeOptions() wormhole.Options {

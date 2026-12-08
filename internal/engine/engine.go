@@ -5,12 +5,6 @@ package engine
 
 import (
 	"context"
-	"fmt"
-	"net/http"
-	"os"
-	"path/filepath"
-	"time"
-
 	"easysend/internal/diag"
 	"easysend/internal/foldersync"
 	"easysend/internal/localsend"
@@ -18,6 +12,11 @@ import (
 	"easysend/internal/settings"
 	"easysend/internal/transfer"
 	"easysend/internal/webshare"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"time"
 )
 
 // Start loads the settings and starts every service.

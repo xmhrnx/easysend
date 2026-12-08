@@ -104,8 +104,7 @@ func (m *Manager) pull(f *folder, p Peer) (int, error) {
 	remote, err := m.fetchIndex(ctx, p.FP, base, f.ID)
 	cancel()
 	if err != nil {
-		var se *statusErr
-		if errors.As(err, &se) {
+		if _, ok := errors.AsType[*statusErr](err); ok {
 			return 0, err // reachable, but turned us away
 		}
 		return 0, errOffline

@@ -3,6 +3,7 @@ package settings
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"sync"
@@ -50,9 +51,7 @@ func (st *Store) Get() Settings {
 	defer st.mu.RUnlock()
 	s := st.s
 	s.Favorites = make(map[string]string, len(st.s.Favorites))
-	for k, v := range st.s.Favorites {
-		s.Favorites[k] = v
-	}
+	maps.Copy(s.Favorites, st.s.Favorites)
 	s.Manual = append([]string(nil), st.s.Manual...)
 	return s
 }

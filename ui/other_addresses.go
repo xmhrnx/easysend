@@ -1,11 +1,10 @@
 package ui
 
 import (
+	"easysend/ui/platform"
 	"strings"
 
-	"github.com/xmhrnx/giode"
-
-	"easysend/ui/platform"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // linkHelp is what to try when a link doesn't open on the other device:

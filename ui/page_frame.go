@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // pageFrame lays out a screen: a header and a centered column of content.
