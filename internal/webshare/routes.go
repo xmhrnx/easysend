@@ -18,7 +18,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /r/{token}/begin", s.handleBegin)
 	mux.HandleFunc("POST /r/{token}/file", s.handleUpload)
 	mux.HandleFunc("POST /r/{token}/text", s.handleText)
-	mux.HandleFunc("GET /logo.svg", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /logo.svg", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
 		w.Header().Set("Cache-Control", "max-age=86400")
 		_, _ = w.Write([]byte(logoSVG))

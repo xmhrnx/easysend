@@ -9,15 +9,15 @@ import (
 	"time"
 )
 
-func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleHome(w http.ResponseWriter, _ *http.Request) {
 	s.render(w, "home", pageData{Device: s.cfg.Device()})
 }
 
-func (s *Server) validShare(w http.ResponseWriter, r *http.Request) (*Share, bool) {
+func (s *Server) validShare(w http.ResponseWriter, r *http.Request) (Share, bool) {
 	sh, ok := s.share(r.PathValue("token"))
 	if !ok || sh.Expired() {
 		s.gone(w)
-		return nil, false
+		return Share{}, false
 	}
 	return sh, true
 }
@@ -31,19 +31,16 @@ func (s *Server) handleShare(w http.ResponseWriter, r *http.Request) {
 		s.renderPIN(w, sh.Token+"/pin", "")
 		return
 	}
-	s.mu.Lock()
-	snap := *sh
-	s.mu.Unlock()
-	d := pageData{Device: s.cfg.Device(), Token: snap.Token, Total: item.HumanSize(snap.Size()), Count: len(snap.Items)}
-	for i, it := range snap.Items {
+	d := pageData{Device: s.cfg.Device(), Token: sh.Token, Total: item.HumanSize(sh.Size()), Count: len(sh.Items)}
+	for i, it := range sh.Items {
 		f := pageFile{Index: i, Name: it.Name, Base: it.BaseName(), Size: item.HumanSize(it.Size), Kind: kindOf(it), Text: it.Text}
 		if d := path.Dir(it.Name); d != "." {
 			f.Dir = d
 		}
 		d.Files = append(d.Files, f)
 	}
-	if !snap.Expires.IsZero() {
-		d.Expires = "Expires " + humanUntil(snap.Expires)
+	if !sh.Expires.IsZero() {
+		d.Expires = "Expires " + humanUntil(sh.Expires)
 	}
 	s.render(w, "share", d)
 }

@@ -3,14 +3,13 @@ package webshare
 import (
 	"easysend/internal/item"
 	"easysend/internal/transfer"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"strconv"
 )
-
-type stringErr string
 
 func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 	sh, ok := s.validShare(w, r)
@@ -31,51 +30,48 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 	disp := "attachment"
 	if inline {
 		disp = "inline"
+		// A shared HTML or SVG file opened as a preview mustn't run
+		// scripts with these pages' origin.
+		w.Header().Set("Content-Security-Policy", "sandbox")
 	}
 	w.Header().Set("Content-Disposition", disp+"; filename*=UTF-8''"+url.PathEscape(it.BaseName()))
 	w.Header().Set("Content-Type", it.MIME)
-	if inline {
-		// Previews don't count as downloads.
-		serveItem(w, r, it, nil)
+	cw := newDownloadWriter(w, nil)
+	defer cw.done()
+	// Previews don't count as downloads, nor do HEAD requests (link
+	// previews, download managers asking for the size): nothing is sent.
+	if inline || r.Method == http.MethodHead {
+		// A failure here is the browser's to see; there's no Activity entry.
+		_ = serveItem(cw, r, it)
 		return
 	}
 	id := s.cfg.Transfers.Start(transfer.Transfer{
 		Direction: transfer.Outgoing, Method: transfer.Browser, Peer: clientName(r),
 		Files: []transfer.File{{Name: it.Name, Size: it.Size}}, Status: transfer.Active,
 	}, nil)
-	err = serveItem(w, r, it, func(n int64) { s.cfg.Transfers.AddBytes(id, 0, n) })
-	s.finishDownload(sh, id, err, r)
+	cw.fn = func(n int64) { s.cfg.Transfers.AddBytes(id, 0, n) }
+	err = serveItem(cw, r, it)
+	s.finishDownload(sh.Token, id, err, r)
 }
 
-func (s *Server) finishDownload(sh *Share, id string, err error, r *http.Request) {
+func (s *Server) finishDownload(token, id string, err error, r *http.Request) {
 	if err != nil || r.Context().Err() != nil {
-		s.cfg.Transfers.Finish(id, transfer.Failed, errOr(err, "the browser stopped the download"))
+		if err == nil {
+			err = errors.New("the browser stopped the download")
+		}
+		s.cfg.Transfers.Finish(id, transfer.Failed, err)
 		return
 	}
-	s.mu.Lock()
-	sh.Downloads++
-	s.mu.Unlock()
+	s.countDownload(token)
 	s.cfg.Transfers.Finish(id, transfer.Done, nil)
 }
 
-func (e stringErr) Error() string { return string(e) }
-
-func errOr(err error, msg string) error {
-	if err != nil {
-		return err
-	}
-	return stringErr(msg)
-}
-
 // serveItem sends an item with range support (resumable downloads,
-// seeking in videos), counting the bytes sent.
-func serveItem(w http.ResponseWriter, r *http.Request, it item.Item, count func(int64)) error {
+// seeking in videos) through w, which counts the bytes sent.
+func serveItem(w *countingWriter, r *http.Request, it item.Item) error {
 	if it.Kind == item.Text {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		n, err := io.WriteString(w, it.Text)
-		if count != nil {
-			count(int64(n))
-		}
+		_, err := io.WriteString(w, it.Text)
 		return err
 	}
 	f, err := os.Open(it.Path)
@@ -83,12 +79,11 @@ func serveItem(w http.ResponseWriter, r *http.Request, it item.Item, count func(
 		http.Error(w, "file not available", http.StatusGone)
 		return err
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck // only read from
 	st, err := f.Stat()
 	if err != nil {
 		return err
 	}
-	cw := &countingWriter{ResponseWriter: w, fn: count}
-	http.ServeContent(cw, r, it.BaseName(), st.ModTime(), f)
+	http.ServeContent(w, r, it.BaseName(), st.ModTime(), f)
 	return nil
 }

@@ -1,13 +1,11 @@
 package webshare
 
 import (
-	"easysend/internal/item"
 	"easysend/internal/transfer"
 	"encoding/json"
 	"io"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strconv"
 )
 
@@ -34,6 +32,10 @@ func (s *Server) handleBegin(w http.ResponseWriter, r *http.Request) {
 	}
 	b := &uploadBatch{pending: map[int]bool{}, renames: map[string]string{}, dir: s.cfg.SaveDir()}
 	for i, f := range req.Files {
+		if f.Size < 0 {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
 		b.files = append(b.files, transfer.File{Name: f.Name, Size: f.Size})
 		b.pending[i] = true
 	}
@@ -42,6 +44,7 @@ func (s *Server) handleBegin(w http.ResponseWriter, r *http.Request) {
 	s.batch[b.id] = b
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
+	// A failed write means the browser left; it'll show the upload failed.
 	_ = json.NewEncoder(w).Encode(map[string]string{"batch": b.id})
 }
 
@@ -57,16 +60,14 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unknown upload", http.StatusBadRequest)
 		return
 	}
-	b.mu.Lock()
-	if !b.pending[i] {
-		b.mu.Unlock()
+	if !b.claim(i) {
 		http.Error(w, "unknown file", http.StatusBadRequest)
 		return
 	}
-	dst := item.UniqueTopLevel(b.dir, b.files[i].Name, b.renames)
-	b.mu.Unlock()
-
-	err = saveUpload(dst, r.Body, func(n int64) { s.cfg.Transfers.AddBytes(b.id, i, n) })
+	// No more than the size announced in begin, which is what the
+	// person on this device sees coming.
+	body := stallReader{r: http.MaxBytesReader(w, r.Body, b.files[i].Size), rc: http.NewResponseController(w)}
+	dst, err := s.saveUpload(b, i, body)
 	if err != nil {
 		s.cfg.Transfers.Finish(b.id, transfer.Failed, err)
 		s.dropBatch(b.id)
@@ -74,11 +75,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.cfg.Transfers.Update(b.id, func(t *transfer.Transfer) { t.Files[i].Saved = dst })
-	b.mu.Lock()
-	delete(b.pending, i)
-	done := len(b.pending) == 0
-	b.mu.Unlock()
-	if done {
+	if b.received(i) {
 		s.cfg.Transfers.Finish(b.id, transfer.Done, nil)
 		s.dropBatch(b.id)
 		if t, ok := s.cfg.Transfers.Get(b.id); ok && s.cfg.OnReceived != nil {
@@ -94,22 +91,23 @@ func (s *Server) dropBatch(id string) {
 	s.mu.Unlock()
 }
 
-func saveUpload(dst string, body io.Reader, count func(int64)) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return err
-	}
-	f, err := os.Create(dst)
+// saveUpload stores file i of b from body and returns where it went; a
+// file not received in full is removed.
+func (s *Server) saveUpload(b *uploadBatch, i int, body io.Reader) (string, error) {
+	dst, f, err := b.create(i)
 	if err != nil {
-		return err
+		return "", err
 	}
+	count := func(n int64) { s.cfg.Transfers.AddBytes(b.id, i, n) }
 	_, err = io.Copy(&countingWriter{ResponseWriter: nopRW{f}, fn: count}, body)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
-		os.Remove(dst)
+		_ = os.Remove(dst) // best effort: the copy's error is the one to report
+		return "", err
 	}
-	return err
+	return dst, nil
 }
 
 func (s *Server) handleText(w http.ResponseWriter, r *http.Request) {

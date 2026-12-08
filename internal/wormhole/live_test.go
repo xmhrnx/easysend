@@ -4,10 +4,9 @@ package wormhole
 
 import (
 	"context"
+	"easysend/internal/item"
 	"testing"
 	"time"
-
-	"easysend/internal/item"
 )
 
 func TestLiveText(t *testing.T) {

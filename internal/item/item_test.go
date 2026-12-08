@@ -8,6 +8,7 @@ import (
 )
 
 func TestSafeJoin(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cases := map[string]string{
 		"../../etc/passwd":  "etc/passwd",
@@ -29,9 +30,19 @@ func TestSafeJoin(t *testing.T) {
 	}
 }
 
+func TestIsDeviceName(t *testing.T) {
+	t.Parallel()
+	for name, want := range map[string]bool{"CON": true, "nul.txt": true, "Com1.tar.gz": true, "aux.c": true, "console.log": false, "COM10": false, "a.txt": false} {
+		if got := isDeviceName(name); got != want {
+			t.Errorf("isDeviceName(%q) = %v", name, got)
+		}
+	}
+}
+
 func TestUniqueTopLevel(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, "Photos"), 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, "Photos"), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	ren := map[string]string{}
@@ -43,9 +54,14 @@ func TestUniqueTopLevel(t *testing.T) {
 }
 
 func TestFromFolder(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "Top")
-	_ = os.MkdirAll(filepath.Join(dir, "sub"), 0o755)
-	_ = os.WriteFile(filepath.Join(dir, "sub", "x.txt"), []byte("hi"), 0o644)
+	if err := os.MkdirAll(filepath.Join(dir, "sub"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "sub", "x.txt"), []byte("hi"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	items, err := FromFolder(dir)
 	if err != nil || len(items) != 1 || items[0].Name != "Top/sub/x.txt" || items[0].Size != 2 {
 		t.Fatalf("%v %+v", err, items)
@@ -53,6 +69,7 @@ func TestFromFolder(t *testing.T) {
 }
 
 func TestHumanSize(t *testing.T) {
+	t.Parallel()
 	if HumanSize(1536) != "1.5 KB" || HumanSize(10) != "10 B" {
 		t.Fatal(HumanSize(1536))
 	}

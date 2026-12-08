@@ -5,12 +5,14 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
 // SafeJoin turns an untrusted, slash-separated name received from a peer
 // into a path inside dir: absolute paths, "..", drive letters and
-// characters invalid on Windows are removed.
+// characters invalid on Windows are removed, and on Windows a device
+// name such as "CON" or "nul.txt" gets a "_" in front.
 func SafeJoin(dir, name string) string {
 	name = strings.ReplaceAll(name, "\\", "/")
 	parts := strings.Split(path.Clean("/"+name), "/")
@@ -19,6 +21,9 @@ func SafeJoin(dir, name string) string {
 		p = sanitizeComponent(p)
 		if p == "" || p == "." || p == ".." {
 			continue
+		}
+		if runtime.GOOS == "windows" && isDeviceName(p) {
+			p = "_" + p
 		}
 		clean = append(clean, p)
 	}
@@ -40,6 +45,20 @@ func sanitizeComponent(s string) string {
 		return r
 	}, s)
 	return strings.TrimRight(strings.TrimSpace(s), ".")
+}
+
+// isDeviceName reports whether Windows takes name, with or without an
+// extension, for a device: writing "NUL.txt" there discards the data,
+// and "CON" writes to the console.
+func isDeviceName(name string) bool {
+	stem, _, _ := strings.Cut(name, ".")
+	switch strings.ToUpper(strings.TrimSpace(stem)) {
+	case "CON", "PRN", "AUX", "NUL",
+		"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+		"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9":
+		return true
+	}
+	return false
 }
 
 // Unique returns p, or p with " (2)", " (3)", ... before the extension

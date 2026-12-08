@@ -14,6 +14,7 @@ var pageFS embed.FS
 // relay's path for people elsewhere.
 var pages = template.Must(template.New("").Funcs(template.FuncMap{
 	"logo": func() template.URL {
+		//nolint:gosec // G203: the logo is a constant in this package, not input.
 		return template.URL("data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(logoSVG)))
 	},
 }).ParseFS(pageFS, "pages/*.html"))

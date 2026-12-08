@@ -20,7 +20,11 @@ func Receive(ctx context.Context, o Options, code string) (*Offer, error) {
 		of.IsText = true
 	case ww.TransferDirectory:
 		of.IsFolder = true
+	case ww.TransferFile:
+		of.Files = 1
 	default:
+		// The library refuses other offers before this, but a new kind
+		// is safest saved as one file.
 		of.Files = 1
 	}
 	return of, nil

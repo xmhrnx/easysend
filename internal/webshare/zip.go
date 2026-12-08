@@ -23,6 +23,10 @@ func (s *Server) handleZip(w http.ResponseWriter, r *http.Request) {
 	name := "EasySend-" + time.Now().Format("2006-01-02") + ".zip"
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename=\""+name+"\"")
+	if r.Method == http.MethodHead {
+		// Nothing is sent, so nothing is built or counted.
+		return
+	}
 	files := make([]transfer.File, len(sh.Items))
 	for i, it := range sh.Items {
 		files[i] = transfer.File{Name: it.Name, Size: it.Size}
@@ -30,7 +34,9 @@ func (s *Server) handleZip(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	id := s.cfg.Transfers.Start(transfer.Transfer{Direction: transfer.Outgoing, Method: transfer.Browser, Peer: clientName(r), Files: files, Status: transfer.Active}, cancel)
-	zw := zip.NewWriter(w)
+	cw := newDownloadWriter(w, nil)
+	defer cw.done()
+	zw := zip.NewWriter(cw)
 	var err error
 	for i, it := range sh.Items {
 		if err = ctx.Err(); err != nil {
@@ -43,7 +49,7 @@ func (s *Server) handleZip(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = zw.Close()
 	}
-	s.finishDownload(sh, id, err, r)
+	s.finishDownload(sh.Token, id, err, r)
 }
 
 func addToZip(zw *zip.Writer, it item.Item, count func(int64)) error {

@@ -40,14 +40,14 @@ func Send(ctx context.Context, o Options, items []item.Item, progress func(sent,
 	}
 	if err != nil {
 		if file != nil {
-			file.Close()
+			_ = file.Close() // only read from
 		}
 		return "", nil, err
 	}
 	out := make(chan error, 1)
 	go func() {
 		if file != nil {
-			defer file.Close()
+			defer file.Close() //nolint:errcheck // only read from
 		}
 		select {
 		case r := <-res:

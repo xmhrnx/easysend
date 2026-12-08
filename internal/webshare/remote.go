@@ -1,7 +1,6 @@
 package webshare
 
 import (
-	"crypto/subtle"
 	"easysend/internal/item"
 	"easysend/internal/transfer"
 	"errors"
@@ -38,7 +37,7 @@ var (
 	ErrGone      = errors.New("this link has ended")
 	ErrNeedPIN   = errors.New("PIN required")
 	ErrWrongPIN  = errors.New("wrong PIN")
-	ErrPINLocked = errLocked
+	ErrPINLocked = errors.New("too many wrong PINs")
 )
 
 // RemoteOpen checks token and pin and returns the share's contents.
@@ -48,26 +47,18 @@ func (s *Server) RemoteOpen(token, pin string) (RemoteShare, error) {
 		return RemoteShare{}, ErrGone
 	}
 	if sh.PIN != "" {
-		s.mu.Lock()
-		locked := s.fails[token] >= 10
-		s.mu.Unlock()
 		switch {
-		case locked:
+		case pin == "" && s.pinLocked(token):
 			return RemoteShare{}, ErrPINLocked
 		case pin == "":
 			return RemoteShare{}, ErrNeedPIN
-		case subtle.ConstantTimeCompare([]byte(pin), []byte(sh.PIN)) != 1:
-			s.mu.Lock()
-			s.fails[token]++
-			s.mu.Unlock()
-			return RemoteShare{}, ErrWrongPIN
+		}
+		if err := s.tryPIN(token, pin, sh.PIN); err != nil {
+			return RemoteShare{}, err
 		}
 	}
-	s.mu.Lock()
-	snap := *sh
-	s.mu.Unlock()
-	out := RemoteShare{Device: s.cfg.Device(), Expires: snap.Expires}
-	for _, it := range snap.Items {
+	out := RemoteShare{Device: s.cfg.Device(), Expires: sh.Expires}
+	for _, it := range sh.Items {
 		f := RemoteFile{Name: it.Name, Base: it.BaseName(), MIME: it.MIME, Kind: kindOf(it), Size: it.Size, Text: it.Text}
 		if d := path.Dir(it.Name); d != "." {
 			f.Dir = d
@@ -84,8 +75,8 @@ func (s *Server) RemoteRead(token string, idx int, off int64, p []byte) (int, er
 	if !ok || sh.Expired() {
 		return 0, ErrGone
 	}
-	if idx < 0 || idx >= len(sh.Items) {
-		return 0, errors.New("no such file")
+	if idx < 0 || idx >= len(sh.Items) || off < 0 {
+		return 0, errors.New("no such file or offset")
 	}
 	it := sh.Items[idx]
 	if it.Kind == item.Text {
@@ -98,7 +89,7 @@ func (s *Server) RemoteRead(token string, idx int, off int64, p []byte) (int, er
 	if err != nil {
 		return 0, err
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck // only read from
 	return f.ReadAt(p, off)
 }
 
@@ -126,10 +117,6 @@ func (s *Server) RemoteDone(token, id string, err error) {
 		s.cfg.Transfers.Finish(id, transfer.Failed, err)
 		return
 	}
-	if sh, ok := s.share(token); ok {
-		s.mu.Lock()
-		sh.Downloads++
-		s.mu.Unlock()
-	}
+	s.countDownload(token)
 	s.cfg.Transfers.Finish(id, transfer.Done, nil)
 }
