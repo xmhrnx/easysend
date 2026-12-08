@@ -4,13 +4,13 @@ go 1.26.6
 
 require (
 	gioui.org v0.10.2
+	github.com/coder/websocket v1.8.16
 	github.com/pion/webrtc/v4 v4.2.29
 	github.com/psanford/wormhole-william v1.0.8
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/xmhrnx/giode/v2 v2.0.6-alpha.1
 	golang.org/x/net v0.62.0
 	golang.org/x/sys v0.49.0
-	nhooyr.io/websocket v1.8.17
 )
 
 require (
@@ -48,5 +48,6 @@ require (
 	golang.org/x/image v0.45.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
 	golang.org/x/time v0.14.0 // indirect
+	nhooyr.io/websocket v1.8.17 // indirect
 	salsa.debian.org/vasudev/gospake2 v0.0.0-20210510093858-d91629950ad1 // indirect
 )

@@ -61,7 +61,11 @@ func newDevice(t *testing.T, name string) *device {
 		t.Fatal(err)
 	}
 	d.node = node
-	t.Cleanup(func() { node.Close() })
+	t.Cleanup(func() {
+		if err := node.Close(); err != nil {
+			t.Errorf("close %s: %v", name, err)
+		}
+	})
 	return d
 }
 
@@ -69,7 +73,7 @@ func newDevice(t *testing.T, name string) *device {
 func rounds(devs ...*device) {
 	for range 3 {
 		for _, d := range devs {
-			d.m.round()
+			d.m.round(context.Background())
 		}
 	}
 }
@@ -77,23 +81,25 @@ func rounds(devs ...*device) {
 func write(t *testing.T, root, rel, s string) {
 	t.Helper()
 	p := filepath.Join(root, filepath.FromSlash(rel))
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
+	if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func read(root, rel string) string {
-	b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))) //nolint:gosec // a file the test made in a temporary folder
 	if err != nil {
 		return "<missing>"
 	}
 	return string(b)
 }
 
+//nolint:gocyclo // one scenario, read top to bottom: each step checks its outcome
 func TestSyncEndToEnd(t *testing.T) {
+	t.Parallel()
 	a, b := newDevice(t, "Alpha"), newDevice(t, "Beta")
 	rootA := t.TempDir()
 	write(t, rootA, "notes.txt", "hello")
@@ -160,6 +166,7 @@ func TestSyncEndToEnd(t *testing.T) {
 }
 
 func TestStrangersAreTurnedAway(t *testing.T) {
+	t.Parallel()
 	a, b, c := newDevice(t, "Alpha"), newDevice(t, "Beta"), newDevice(t, "Carol")
 	f, err := a.m.Add("Private", t.TempDir())
 	if err != nil {
@@ -172,8 +179,7 @@ func TestStrangersAreTurnedAway(t *testing.T) {
 	}
 	// Carol isn't a member: Alpha won't hand her the index.
 	_, err = c.m.fetchIndex(ctx, a.fp, a.base(), f.ID)
-	var se *statusErr
-	if !errors.As(err, &se) || se.code != 403 {
+	if se, ok := errors.AsType[*statusError](err); !ok || se.code != http.StatusForbidden {
 		t.Fatalf("a stranger read the folder: %v", err)
 	}
 	// Pinned: Beta's client won't accept Carol's server posing as Alpha.
@@ -188,5 +194,55 @@ func TestStrangersAreTurnedAway(t *testing.T) {
 	}
 	if peers := a.m.Folders()[0].Peers; len(peers) != 1 {
 		t.Fatalf("declined device added: %+v", peers)
+	}
+}
+
+// A link in this device's folder can't lead a peer's file outside it.
+func TestFetchStaysInFolder(t *testing.T) {
+	t.Parallel()
+	a, b := newDevice(t, "Alpha"), newDevice(t, "Beta")
+	rootA := t.TempDir()
+	f, err := a.m.Add("Shared", rootA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := a.m.Invite(ctx, f.ID, b.fp, "Beta", b.base()); err != nil {
+		t.Fatal(err)
+	}
+	b.m.mu.Lock()
+	b.m.folders[f.ID].Peers[0].Addr = a.base()
+	b.m.mu.Unlock()
+	rootB := filepath.Join(b.where, "Shared")
+	rounds(a, b)
+
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(rootB, "out")); err != nil {
+		t.Skipf("no symbolic links here: %v", err)
+	}
+	write(t, rootA, "out/x.txt", "escaped")
+	rounds(a, b)
+	if _, err := os.Stat(filepath.Join(outside, "x.txt")); !os.IsNotExist(err) {
+		t.Fatalf("a peer's file was written outside the folder: %v", err)
+	}
+}
+
+func TestCloseWithoutStart(t *testing.T) {
+	t.Parallel()
+	m, err := New(Config{Dir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		m.Close()
+		m.Close()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Close without Start hangs")
 	}
 }

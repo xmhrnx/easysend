@@ -1,6 +1,7 @@
 package foldersync
 
 import (
+	"easysend/internal/diag"
 	"encoding/json"
 	"errors"
 	"os"
@@ -74,13 +75,41 @@ func (m *Manager) saveFolders() error {
 }
 
 // saveState writes a folder's index and agreed versions; call with m.mu
-// held.
+// held. A folder no longer synced isn't written: a round that was under
+// way when it was removed would otherwise leave its state behind, to be
+// taken for the state of the folder should it be shared again.
 func (m *Manager) saveState(f *folder) error {
+	if m.folders[f.ID] != f {
+		return nil
+	}
 	return writeJSON(m.statePath(f.ID), f.st)
 }
 
+// persist saves a folder's state during a round, showing a failure in
+// its status; call with m.mu held.
+func (m *Manager) persist(f *folder) {
+	if err := m.saveState(f); err != nil {
+		f.status.Err = "Can't save the folder's state: " + err.Error()
+	}
+}
+
+// saveAll saves the folder list and, unless nil, f's state, after a
+// change no caller can report: a failure is logged, and the next save
+// writes it. Call with m.mu held.
+func (m *Manager) saveAll(f *folder) {
+	if err := m.saveFolders(); err != nil {
+		diag.Logf("sync: save the folder list: %v", err)
+	}
+	if f == nil {
+		return
+	}
+	if err := m.saveState(f); err != nil {
+		diag.Logf("sync: save the folder's state: %v", err)
+	}
+}
+
 func readJSON(p string, v any) error {
-	b, err := os.ReadFile(p)
+	b, err := os.ReadFile(p) //nolint:gosec // p is one of this package's own files in Config.Dir
 	if err != nil {
 		return err
 	}
@@ -98,7 +127,7 @@ func writeJSON(p string, v any) error {
 		return err
 	}
 	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+	if err := os.WriteFile(tmp, b, 0o600); err != nil { //nolint:gosec // p is one of this package's own files in Config.Dir
 		return err
 	}
 	return os.Rename(tmp, p)

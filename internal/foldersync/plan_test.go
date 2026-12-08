@@ -14,6 +14,7 @@ func file(hash string, changed int64, by string) Entry {
 func gone(changed int64, by string) Entry { return Entry{Deleted: true, Changed: changed, By: by} }
 
 func TestPlan(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name          string
 		local, remote Index
@@ -52,6 +53,7 @@ func TestPlan(t *testing.T) {
 // TestPlanSymmetric checks both devices resolve a double edit the same
 // way: exactly one keeps a conflict copy.
 func TestPlanSymmetric(t *testing.T) {
+	t.Parallel()
 	a, b := file("ha", 5, "A"), file("hb", 5, "B") // same time: the device ID decides
 	base := map[string]string{"x": "h0"}
 	onA := plan(Index{"x": a}, Index{"x": b}, base)
@@ -62,18 +64,12 @@ func TestPlanSymmetric(t *testing.T) {
 }
 
 func TestScan(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
-	write := func(rel, s string) {
-		p := filepath.Join(root, filepath.FromSlash(rel))
-		_ = os.MkdirAll(filepath.Dir(p), 0o755)
-		if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write("a.txt", "one")
-	write("dir/b.txt", "two")
-	write(".DS_Store", "junk")
-	write(internalDir+"/tmp", "temp")
+	write(t, root, "a.txt", "one")
+	write(t, root, "dir/b.txt", "two")
+	write(t, root, ".DS_Store", "junk")
+	write(t, root, internalDir+"/tmp", "temp")
 	now := time.Unix(100, 0)
 	idx, changed, err := scan(root, nil, "A", now)
 	if err != nil || !changed || len(idx) != 2 || idx["dir/b.txt"].Hash == "" {
@@ -83,8 +79,10 @@ func TestScan(t *testing.T) {
 	if changed || again["a.txt"] != idx["a.txt"] {
 		t.Fatalf("unchanged folder rescanned as changed: %+v", again)
 	}
-	_ = os.Remove(filepath.Join(root, "a.txt"))
-	write("dir/b.txt", "two, edited")
+	if err := os.Remove(filepath.Join(root, "a.txt")); err != nil {
+		t.Fatal(err)
+	}
+	write(t, root, "dir/b.txt", "two, edited")
 	later := now.Add(2 * time.Minute)
 	third, changed, _ := scan(root, again, "A", later)
 	if !changed || !third["a.txt"].Deleted || third["a.txt"].Changed != later.UnixNano() {
@@ -96,6 +94,7 @@ func TestScan(t *testing.T) {
 }
 
 func TestCleanPath(t *testing.T) {
+	t.Parallel()
 	for p, ok := range map[string]bool{
 		"a.txt": true, "dir/b.txt": true,
 		"": false, "/etc/passwd": false, "../x": false, "a/../../x": false, "a//b": false,

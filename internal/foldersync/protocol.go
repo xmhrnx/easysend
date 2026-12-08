@@ -89,6 +89,7 @@ func (m *Manager) handleInvite(w http.ResponseWriter, r *http.Request) {
 	m.mu.Lock()
 	f, exists := m.folders[req.ID]
 	if !exists {
+		//nolint:gosec // root is where the user chose to keep the folder, made as any other (the umask applies)
 		if err := os.MkdirAll(root, 0o755); err != nil {
 			m.mu.Unlock()
 			http.Error(w, "can't create the folder", http.StatusInternalServerError)
@@ -111,6 +112,7 @@ func (m *Manager) handleInvite(w http.ResponseWriter, r *http.Request) {
 	m.changed()
 	m.SyncNow()
 	w.Header().Set("Content-Type", "application/json")
+	// A failed write is the connection's: the inviting device sees it.
 	_ = json.NewEncoder(w).Encode(map[string]string{"name": m.name()})
 }
 
@@ -124,6 +126,7 @@ func (m *Manager) handleIndex(w http.ResponseWriter, r *http.Request) {
 	maps.Copy(resp.Index, f.st.Local)
 	m.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
+	// A failed write is the connection's: the peer sees a broken index.
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
@@ -137,12 +140,20 @@ func (m *Manager) handleFile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad path", http.StatusBadRequest)
 		return
 	}
-	file, err := os.Open(filepath.Join(f.Root, filepath.FromSlash(rel)))
+	// Through an os.Root: a link inside the folder can't hand out a file
+	// outside it.
+	root, err := os.OpenRoot(f.Root)
 	if err != nil {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	defer file.Close()
+	defer root.Close() //nolint:errcheck // a directory handle: nothing is written through it
+	file, err := root.Open(filepath.FromSlash(rel))
+	if err != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	defer file.Close() //nolint:errcheck // only read
 	info, err := file.Stat()
 	if err != nil || !info.Mode().IsRegular() {
 		http.Error(w, "not found", http.StatusNotFound)
@@ -150,20 +161,15 @@ func (m *Manager) handleFile(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
+	// A failed copy is the connection's or the file's: the peer gets a
+	// short body, and its hash check turns the download down.
 	_, _ = io.Copy(w, file)
 }
 
 func (m *Manager) handleChanged(w http.ResponseWriter, r *http.Request) {
-	f, fp, ok := m.member(w, r)
-	if !ok {
+	if _, _, ok := m.member(w, r); !ok {
 		return
 	}
-	m.mu.Lock()
-	if f.asked == nil {
-		f.asked = map[string]bool{}
-	}
-	f.asked[fp] = true
-	m.mu.Unlock()
 	m.SyncNow()
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -176,8 +182,7 @@ func (m *Manager) handleLeave(w http.ResponseWriter, r *http.Request) {
 	m.mu.Lock()
 	f.removePeer(fp)
 	delete(f.st.Base, fp)
-	_ = m.saveFolders()
-	_ = m.saveState(f)
+	m.saveAll(f)
 	m.mu.Unlock()
 	m.changed()
 	w.WriteHeader(http.StatusNoContent)
@@ -220,17 +225,18 @@ func (m *Manager) do(ctx context.Context, fp, base, method, path string, body an
 	if resp.StatusCode/100 != 2 {
 		defer resp.Body.Close()
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
-		return nil, &statusErr{code: resp.StatusCode, msg: strings.TrimSpace(string(msg))}
+		return nil, &statusError{code: resp.StatusCode, msg: strings.TrimSpace(string(msg))}
 	}
 	return resp, nil
 }
 
-type statusErr struct {
+// statusError is a peer's answer other than 2xx.
+type statusError struct {
 	code int
 	msg  string
 }
 
-func (e *statusErr) Error() string {
+func (e *statusError) Error() string {
 	if e.msg != "" {
 		return e.msg
 	}
@@ -240,8 +246,7 @@ func (e *statusErr) Error() string {
 func (m *Manager) sendInvite(ctx context.Context, fp, base string, req inviteRequest) error {
 	resp, err := m.do(ctx, fp, base, http.MethodPost, "/invite", req)
 	if err != nil {
-		se := &statusErr{}
-		if errors.As(err, &se) {
+		if se, ok := errors.AsType[*statusError](err); ok {
 			switch se.code {
 			case http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusUnauthorized:
 				return ErrNotEasySend
@@ -251,7 +256,7 @@ func (m *Manager) sendInvite(ctx context.Context, fp, base string, req inviteReq
 		}
 		return err
 	}
-	resp.Body.Close()
+	resp.Body.Close() //nolint:gosec // the answer isn't read; closing only frees the connection
 	return nil
 }
 
@@ -286,11 +291,12 @@ func (m *Manager) fetchFile(ctx context.Context, fp, base, id, rel string) (io.R
 	return resp.Body, nil
 }
 
-func (m *Manager) sendChanged(fp, base, id string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func (m *Manager) sendChanged(ctx context.Context, fp, base, id string) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
+	// Only a hint: a device not told finds the change at its next round.
 	if resp, err := m.do(ctx, fp, base, http.MethodPost, "/"+id+"/changed", nil); err == nil {
-		resp.Body.Close()
+		resp.Body.Close() //nolint:gosec // the answer isn't read; closing only frees the connection
 	}
 }
 
@@ -301,8 +307,9 @@ func (m *Manager) sendLeave(id string, p Peer) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	// A device not told keeps asking, and is turned away (403).
 	if resp, err := m.do(ctx, p.FP, base, http.MethodPost, "/"+id+"/leave", nil); err == nil {
-		resp.Body.Close()
+		resp.Body.Close() //nolint:gosec // the answer isn't read; closing only frees the connection
 	}
 }
 

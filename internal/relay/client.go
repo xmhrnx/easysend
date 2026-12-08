@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"nhooyr.io/websocket"
+	"github.com/coder/websocket"
 )
 
 // Shares is what this device offers: its browser links.
@@ -108,6 +108,17 @@ type message struct {
 // maxPeers is how many browsers can be connected at once.
 const maxPeers = 8
 
+const (
+	// pingEvery keeps the connection from idling out; the relay answers
+	// every ping with a pong.
+	pingEvery = 25 * time.Second
+	// readTimeout is how long the relay may stay silent, pongs included,
+	// before the connection is taken for dead and made again.
+	readTimeout = 2*pingEvery + 10*time.Second
+)
+
+// session is one connection to the relay: it introduces the browsers
+// arriving through it until it breaks or ctx ends.
 func (c *Client) session(ctx context.Context) error {
 	ws := strings.Replace(strings.TrimRight(c.cfg.Base, "/"), "http", "ws", 1) + "/connect/" + c.cfg.Device
 	dctx, cancel := context.WithTimeout(ctx, 15*time.Second)
@@ -116,7 +127,7 @@ func (c *Client) session(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer conn.CloseNow()
+	defer conn.CloseNow() //nolint:errcheck // the session is over either way: its error is the one returned
 	conn.SetReadLimit(256 << 10)
 	c.setUp(true)
 	diag.Logf("relay: connected")
@@ -125,31 +136,16 @@ func (c *Client) session(ctx context.Context) error {
 	defer stop()
 	var wmu sync.Mutex
 	send := func(m message) {
-		b, _ := json.Marshal(m)
+		b, _ := json.Marshal(m) // can't fail: D is always JSON this package made
 		wmu.Lock()
 		defer wmu.Unlock()
 		wctx, cancel := context.WithTimeout(sctx, 10*time.Second)
 		defer cancel()
+		// A failed write breaks the connection, and the read below
+		// reports it.
 		_ = conn.Write(wctx, websocket.MessageText, b)
 	}
-	go func() { // keep the connection from idling out
-		t := time.NewTicker(25 * time.Second)
-		defer t.Stop()
-		for {
-			select {
-			case <-sctx.Done():
-				return
-			case <-t.C:
-				wmu.Lock()
-				err := conn.Write(sctx, websocket.MessageText, []byte("ping"))
-				wmu.Unlock()
-				if err != nil {
-					conn.CloseNow()
-					return
-				}
-			}
-		}
-	}()
+	go keepAlive(sctx, conn, &wmu)
 
 	peers := map[string]*peer{}
 	defer func() {
@@ -158,7 +154,12 @@ func (c *Client) session(ctx context.Context) error {
 		}
 	}()
 	for {
-		_, raw, err := conn.Read(sctx)
+		// Bounded, so a connection that died without a word (a NAT that
+		// forgot it) is noticed rather than waited on forever; a read
+		// that times out closes the connection.
+		rctx, cancel := context.WithTimeout(sctx, readTimeout)
+		_, raw, err := conn.Read(rctx)
+		cancel()
 		if err != nil {
 			return err
 		}
@@ -166,36 +167,66 @@ func (c *Client) session(ctx context.Context) error {
 		if json.Unmarshal(raw, &m) != nil {
 			continue // "pong"
 		}
-		switch m.T {
-		case "sig":
-			p := peers[m.SID]
-			if p == nil {
-				if len(peers) >= maxPeers {
-					continue
-				}
-				sid := m.SID
-				p, err = newPeer(sctx, c.cfg.Shares, func(d any) {
-					b, _ := json.Marshal(d)
-					send(message{T: "sig", SID: sid, D: b})
-				})
-				if err != nil {
-					diag.Logf("relay: browser connection: %v", err)
-					continue
-				}
-				peers[sid] = p
-			}
-			p.signal(m.D)
-		case "close":
-			if p := peers[m.SID]; p != nil && !p.connected() {
-				p.close()
-				delete(peers, m.SID)
-			}
-		}
+		c.handle(sctx, peers, m, send)
 		// Connections that ended go.
 		for sid, p := range peers {
 			if p.done() {
 				delete(peers, sid)
 			}
+		}
+	}
+}
+
+// keepAlive pings the relay until ctx ends, closing the connection when
+// a ping can't be sent.
+func keepAlive(ctx context.Context, conn *websocket.Conn, wmu *sync.Mutex) {
+	t := time.NewTicker(pingEvery)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			wctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			wmu.Lock()
+			err := conn.Write(wctx, websocket.MessageText, []byte("ping"))
+			wmu.Unlock()
+			cancel()
+			if err != nil {
+				conn.CloseNow() //nolint:errcheck,gosec // already failing: the read loop reports the connection's error
+				return
+			}
+		}
+	}
+}
+
+// handle acts on one message from the relay: connection details for a
+// browser, new or known, or a browser leaving.
+func (c *Client) handle(ctx context.Context, peers map[string]*peer, m message, send func(message)) {
+	switch m.T {
+	case "sig":
+		p := peers[m.SID]
+		if p == nil {
+			if len(peers) >= maxPeers {
+				return
+			}
+			sid := m.SID
+			var err error
+			p, err = newPeer(ctx, c.cfg.Shares, func(d any) {
+				b, _ := json.Marshal(d) // can't fail: d is always a signal
+				send(message{T: "sig", SID: sid, D: b})
+			})
+			if err != nil {
+				diag.Logf("relay: browser connection: %v", err)
+				return
+			}
+			peers[sid] = p
+		}
+		p.signal(m.D)
+	case "close":
+		if p := peers[m.SID]; p != nil && !p.connected() {
+			p.close()
+			delete(peers, m.SID)
 		}
 	}
 }

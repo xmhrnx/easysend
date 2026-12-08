@@ -77,6 +77,9 @@ func newPeer(ctx context.Context, shares Shares, send func(any)) (*peer, error) 
 				diag.Logf("relay: a browser couldn't connect directly")
 			}
 			p.close()
+		case webrtc.PeerConnectionStateUnknown, webrtc.PeerConnectionStateNew,
+			webrtc.PeerConnectionStateConnecting, webrtc.PeerConnectionStateDisconnected:
+			// On the way: Disconnected may come back, else Failed follows.
 		}
 	})
 	pc.OnDataChannel(func(dc *webrtc.DataChannel) { newChannel(dc, shares).run() })
@@ -137,7 +140,7 @@ func (p *peer) signal(raw json.RawMessage) {
 			p.send(signal{T: "ice", C: &c})
 		}
 		for _, c := range pending {
-			_ = p.pc.AddICECandidate(c)
+			p.addCandidate(c)
 		}
 	case "ice":
 		if s.C == nil {
@@ -152,7 +155,15 @@ func (p *peer) signal(raw json.RawMessage) {
 			p.mu.Unlock()
 			return
 		}
-		_ = p.pc.AddICECandidate(*s.C)
+		p.addCandidate(*s.C)
+	}
+}
+
+// addCandidate adds a route the browser offers; one that can't be used
+// leaves the others.
+func (p *peer) addCandidate(c webrtc.ICECandidateInit) {
+	if err := p.pc.AddICECandidate(c); err != nil {
+		diag.Logf("relay: a browser route: %v", err)
 	}
 }
 
@@ -226,7 +237,8 @@ func (c *channel) run() {
 }
 
 func (c *channel) reply(r reply) {
-	b, _ := json.Marshal(r)
+	b, _ := json.Marshal(r) // can't fail: plain fields only
+	// A failed send is a closed channel, which ends serve.
 	_ = c.dc.SendText(string(b))
 }
 
@@ -241,80 +253,112 @@ func (c *channel) serve() {
 	for r := range c.reqs {
 		switch r.Op {
 		case "hello":
-			sh, err := c.shares.RemoteOpen(r.Token, r.PIN)
-			switch {
-			case err == nil:
-				c.token, c.share, c.open = r.Token, sh, true
-				c.reply(reply{Op: "share", Share: &sh})
-			case errors.Is(err, webshare.ErrNeedPIN):
-				c.reply(reply{Op: "pin"})
-			case errors.Is(err, webshare.ErrWrongPIN):
-				c.reply(reply{Op: "pin", Wrong: true})
-			case errors.Is(err, webshare.ErrPINLocked):
-				c.reply(reply{Op: "pin", Locked: true})
-			default:
-				c.reply(reply{Op: "gone"})
-			}
+			c.hello(r)
 		case "get":
-			if !c.open || r.File < 0 || r.File >= len(c.share.Files) || r.Offset < 0 || r.Length <= 0 || r.Length > maxChunk {
-				c.reply(reply{Op: "error", Msg: "bad request"})
-				continue
-			}
-			if err := c.sendRange(r); err != nil {
-				if id, ok := c.downloads[r.File]; ok {
-					delete(c.downloads, r.File)
-					c.shares.RemoteDone(c.token, id, err)
-				}
-				if errors.Is(err, webshare.ErrGone) {
-					c.reply(reply{Op: "gone"})
-				} else {
-					c.reply(reply{Op: "error", Msg: err.Error()})
-				}
-			}
+			c.get(r)
 		}
 	}
 }
 
+// hello opens the share the page asks for, or asks for its PIN.
+func (c *channel) hello(r request) {
+	sh, err := c.shares.RemoteOpen(r.Token, r.PIN)
+	switch {
+	case err == nil:
+		c.token, c.share, c.open = r.Token, sh, true
+		c.reply(reply{Op: "share", Share: &sh})
+	case errors.Is(err, webshare.ErrNeedPIN):
+		c.reply(reply{Op: "pin"})
+	case errors.Is(err, webshare.ErrWrongPIN):
+		c.reply(reply{Op: "pin", Wrong: true})
+	case errors.Is(err, webshare.ErrPINLocked):
+		c.reply(reply{Op: "pin", Locked: true})
+	default:
+		c.reply(reply{Op: "gone"})
+	}
+}
+
+// get sends the bytes the page asks for, or says why it can't.
+func (c *channel) get(r request) {
+	if !c.open || r.File < 0 || r.File >= len(c.share.Files) || r.Offset < 0 || r.Offset > c.share.Files[r.File].Size || r.Length <= 0 || r.Length > maxChunk {
+		c.reply(reply{Op: "error", Msg: "bad request"})
+		return
+	}
+	err := c.sendRange(r)
+	if err == nil {
+		return
+	}
+	if id, ok := c.downloads[r.File]; ok {
+		delete(c.downloads, r.File)
+		c.shares.RemoteDone(c.token, id, err)
+	}
+	if errors.Is(err, webshare.ErrGone) {
+		c.reply(reply{Op: "gone"})
+	} else {
+		c.reply(reply{Op: "error", Msg: err.Error()})
+	}
+}
+
 // sendRange sends bytes [Offset, Offset+Length) of a file, or up to its
-// end, recording the download as it goes.
+// end, recording the download as it goes. get checked Offset is within
+// the file.
 func (c *channel) sendRange(r request) error {
 	size := c.share.Files[r.File].Size
-	end := min(r.Offset+r.Length, size)
-	if r.Offset == 0 {
-		if _, ok := c.downloads[r.File]; !ok {
-			c.downloads[r.File] = c.shares.RemoteDownload(c.token, r.File, "A browser (anywhere)")
-		}
+	end := size
+	if r.Length < size-r.Offset { // not Offset+Length, which can overflow
+		end = r.Offset + r.Length
 	}
-	id := c.downloads[r.File]
+	id := c.download(r)
 	buf := make([]byte, pieceSize)
 	for off := r.Offset; off < end; {
 		n, err := c.shares.RemoteRead(c.token, r.File, off, buf[:min(int64(pieceSize), end-off)])
 		if n > 0 {
-			for c.dc.BufferedAmount() > highWater {
-				select {
-				case <-c.low:
-				case <-time.After(30 * time.Second):
-					return errors.New("the browser stopped taking data")
-				}
-			}
-			if serr := c.dc.Send(buf[:n]); serr != nil {
-				return serr
+			if err := c.sendPiece(id, buf[:n]); err != nil {
+				return err
 			}
 			off += int64(n)
-			if id != "" {
-				c.shares.RemoteBytes(id, int64(n))
-			}
 		}
-		if err != nil && (!errors.Is(err, io.EOF) || off < end) {
-			if errors.Is(err, io.EOF) {
-				return errors.New("the file got shorter while sending")
-			}
+		switch {
+		case err == nil && n == 0:
+			return io.ErrNoProgress // would otherwise spin
+		case err == nil, errors.Is(err, io.EOF) && off >= end:
+		case errors.Is(err, io.EOF):
+			return errors.New("the file got shorter while sending")
+		default:
 			return err
 		}
 	}
 	if end >= size && id != "" {
 		delete(c.downloads, r.File)
 		c.shares.RemoteDone(c.token, id, nil)
+	}
+	return nil
+}
+
+// download returns the Activity entry for the file r asks for, starting
+// one when it asks from the beginning; "" when there is none.
+func (c *channel) download(r request) string {
+	if _, ok := c.downloads[r.File]; !ok && r.Offset == 0 {
+		c.downloads[r.File] = c.shares.RemoteDownload(c.token, r.File, "A browser (anywhere)")
+	}
+	return c.downloads[r.File]
+}
+
+// sendPiece sends one message of file bytes, waiting while the channel
+// holds more than highWater unsent, and counts them for download id.
+func (c *channel) sendPiece(id string, b []byte) error {
+	for c.dc.BufferedAmount() > highWater {
+		select {
+		case <-c.low:
+		case <-time.After(30 * time.Second):
+			return errors.New("the browser stopped taking data")
+		}
+	}
+	if err := c.dc.Send(b); err != nil {
+		return err
+	}
+	if id != "" {
+		c.shares.RemoteBytes(id, int64(len(b)))
 	}
 	return nil
 }

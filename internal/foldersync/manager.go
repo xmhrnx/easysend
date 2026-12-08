@@ -3,6 +3,7 @@ package foldersync
 import (
 	"context"
 	"crypto/rand"
+	"easysend/internal/diag"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -80,8 +81,6 @@ type folder struct {
 	st     state
 	status Status
 	run    sync.Mutex // one sync round at a time
-	// asked holds peers that announced changes since the last round.
-	asked map[string]bool
 }
 
 // Manager syncs the folders of one device.
@@ -92,6 +91,9 @@ type Manager struct {
 	wake    chan struct{}
 	stop    chan struct{}
 	done    chan struct{}
+	// startOnce and stopOnce make Start and Close safe to call more than
+	// once, and Close safe without Start.
+	startOnce, stopOnce sync.Once
 }
 
 // New loads the folders kept in cfg.Dir. Start begins syncing them.
@@ -107,16 +109,13 @@ func New(cfg Config) (*Manager, error) {
 }
 
 // Start syncs the folders in the background until Close.
-func (m *Manager) Start() { go m.loop() }
+func (m *Manager) Start() { m.startOnce.Do(func() { go m.loop() }) }
 
-// Close stops syncing.
+// Close stops syncing, cutting short downloads under way, and waits for
+// the round in progress to end.
 func (m *Manager) Close() {
-	select {
-	case <-m.stop:
-		return
-	default:
-	}
-	close(m.stop)
+	m.stopOnce.Do(func() { close(m.stop) })
+	m.startOnce.Do(func() { close(m.done) }) // never started: nothing to wait for
 	<-m.done
 }
 
@@ -130,22 +129,33 @@ func (m *Manager) SyncNow() {
 
 func (m *Manager) loop() {
 	defer close(m.done)
-	t := time.NewTicker(m.cfg.Interval)
-	defer t.Stop()
-	m.round()
-	for {
+	// ctx ends with Close, so a round in progress, downloads included,
+	// doesn't hold it up.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
 		select {
 		case <-m.stop:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+	t := time.NewTicker(m.cfg.Interval)
+	defer t.Stop()
+	m.round(ctx)
+	for {
+		select {
+		case <-ctx.Done():
 			return
 		case <-t.C:
 		case <-m.wake:
 		}
-		m.round()
+		m.round(ctx)
 	}
 }
 
 // round syncs every folder once.
-func (m *Manager) round() {
+func (m *Manager) round(ctx context.Context) {
 	m.mu.Lock()
 	list := make([]*folder, 0, len(m.folders))
 	for _, f := range m.folders {
@@ -153,12 +163,10 @@ func (m *Manager) round() {
 	}
 	m.mu.Unlock()
 	for _, f := range list {
-		select {
-		case <-m.stop:
+		if ctx.Err() != nil {
 			return
-		default:
 		}
-		m.syncFolder(f)
+		m.syncFolder(ctx, f)
 	}
 }
 
@@ -192,6 +200,7 @@ func (m *Manager) Folders() []View {
 // Add starts syncing the folder at root, shared with no device yet:
 // Invite adds them.
 func (m *Manager) Add(name, root string) (Folder, error) {
+	//nolint:gosec // root is a folder the user chose for their own files, made as any other (the umask applies)
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return Folder{}, err
 	}
@@ -238,10 +247,14 @@ func (m *Manager) Invite(ctx context.Context, id, fp, name, base string) error {
 	}
 	m.mu.Lock()
 	f.addPeer(Peer{FP: fp, Name: name, Addr: base})
-	_ = m.saveFolders()
+	err := m.saveFolders()
 	m.mu.Unlock()
 	m.changed()
 	m.SyncNow()
+	if err != nil {
+		// Shared until EasySend restarts, which would forget the device.
+		return fmt.Errorf("save the folder list: %w", err)
+	}
 	return nil
 }
 
@@ -251,8 +264,10 @@ func (m *Manager) Remove(id string) {
 	f, ok := m.folders[id]
 	if ok {
 		delete(m.folders, id)
-		_ = m.saveFolders()
-		_ = os.Remove(m.statePath(id))
+		m.saveAll(nil)
+		if err := os.Remove(m.statePath(id)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			diag.Logf("sync: remove the folder's state: %v", err)
+		}
 	}
 	m.mu.Unlock()
 	if !ok {
@@ -272,8 +287,7 @@ func (m *Manager) RemovePeer(id, fp string) {
 	if ok {
 		p, ok = f.removePeer(fp)
 		delete(f.st.Base, fp)
-		_ = m.saveFolders()
-		_ = m.saveState(f)
+		m.saveAll(f)
 	}
 	m.mu.Unlock()
 	if ok {

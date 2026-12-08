@@ -3,10 +3,12 @@ package foldersync
 import (
 	"context"
 	"crypto/sha256"
+	"easysend/internal/diag"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -16,20 +18,46 @@ import (
 
 // syncFolder runs one round for a folder: scan it, then pull every
 // device it's shared with that can be reached.
-func (m *Manager) syncFolder(f *folder) {
+func (m *Manager) syncFolder(ctx context.Context, f *folder) {
 	if !f.run.TryLock() {
 		return
 	}
 	defer f.run.Unlock()
 
+	peers, scanned, ok := m.scanFolder(f)
+	if !ok {
+		return
+	}
+	fetched := false
+	for _, p := range peers {
+		n, err := m.pull(ctx, f, p)
+		fetched = fetched || n > 0
+		m.notePeer(f, p.FP, err)
+	}
+	m.finishRound(f)
+
+	// Changes made here, or fetched from one device, reach the others
+	// at once rather than at their next round.
+	if scanned || fetched {
+		for _, p := range peers {
+			if base, ok := m.address(p); ok {
+				go m.sendChanged(ctx, p.FP, base, f.ID)
+			}
+		}
+	}
+}
+
+// scanFolder starts a round: it indexes the folder and returns the
+// devices to pull from and whether the folder changed here. ok is false
+// when the folder is no longer synced or can't be read.
+func (m *Manager) scanFolder(f *folder) (peers []Peer, scanned, ok bool) {
 	m.mu.Lock()
 	if _, still := m.folders[f.ID]; !still {
 		m.mu.Unlock()
-		return
+		return nil, false, false
 	}
 	prev := f.st.Local
-	peers := append([]Peer(nil), f.Peers...)
-	f.asked = nil
+	peers = append([]Peer(nil), f.Peers...)
 	f.status.Syncing, f.status.Done, f.status.Total = true, 0, 0
 	m.mu.Unlock()
 	m.changed()
@@ -40,33 +68,35 @@ func (m *Manager) syncFolder(f *folder) {
 		f.status.Syncing, f.status.Err = false, "Can't read the folder: "+err.Error()
 		m.mu.Unlock()
 		m.changed()
-		return
+		return nil, false, false
 	}
 	f.status.Err = ""
 	f.st.Local = idx
 	if scanned {
-		_ = m.saveState(f)
+		m.persist(f)
 	}
 	m.mu.Unlock()
+	return peers, scanned, true
+}
 
-	fetched := false
-	for _, p := range peers {
-		n, err := m.pull(f, p)
-		fetched = fetched || n > 0
-		m.mu.Lock()
-		ps := f.status.Peers[p.FP]
-		switch {
-		case errors.Is(err, errOffline):
-			ps.Online, ps.Err = false, ""
-		case err != nil:
-			ps.Online, ps.Err = true, err.Error()
-		default:
-			ps.Online, ps.Err, ps.LastSync = true, "", time.Now()
-		}
-		f.status.Peers[p.FP] = ps
-		m.mu.Unlock()
+// notePeer records how pulling from the device fp went.
+func (m *Manager) notePeer(f *folder, fp string, err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ps := f.status.Peers[fp]
+	switch {
+	case errors.Is(err, errOffline):
+		ps.Online, ps.Err = false, ""
+	case err != nil:
+		ps.Online, ps.Err = true, err.Error()
+	default:
+		ps.Online, ps.Err, ps.LastSync = true, "", time.Now()
 	}
+	f.status.Peers[fp] = ps
+}
 
+// finishRound ends a round, counting what the folder now holds.
+func (m *Manager) finishRound(f *folder) {
 	m.mu.Lock()
 	f.status.Syncing = false
 	f.status.LastSync = time.Now()
@@ -79,37 +109,42 @@ func (m *Manager) syncFolder(f *folder) {
 	}
 	m.mu.Unlock()
 	m.changed()
-
-	// Changes made here, or fetched from one device, reach the others
-	// at once rather than at their next round.
-	if scanned || fetched {
-		for _, p := range peers {
-			if base, ok := m.address(p); ok {
-				go m.sendChanged(p.FP, base, f.ID)
-			}
-		}
-	}
 }
 
 var errOffline = errors.New("offline")
 
 // pull brings a folder up to date with one device and returns how many
 // files it fetched or removed.
-func (m *Manager) pull(f *folder, p Peer) (int, error) {
+func (m *Manager) pull(ctx context.Context, f *folder, p Peer) (int, error) {
 	base, ok := m.address(p)
 	if !ok {
 		return 0, errOffline
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	remote, err := m.fetchIndex(ctx, p.FP, base, f.ID)
+	ictx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	remote, err := m.fetchIndex(ictx, p.FP, base, f.ID)
 	cancel()
 	if err != nil {
-		if _, ok := errors.AsType[*statusErr](err); ok {
+		if _, ok := errors.AsType[*statusError](err); ok {
 			return 0, err // reachable, but turned us away
 		}
 		return 0, errOffline
 	}
+	acts, agreed := m.planPull(f, p, base, remote)
+	if len(acts) == 0 {
+		return 0, nil
+	}
+	n, err := m.apply(ctx, f, p, base, acts, agreed)
 	m.mu.Lock()
+	m.persist(f)
+	m.mu.Unlock()
+	return n, err
+}
+
+// planPull compares the folder with a device's index and returns what
+// to do, with the versions the two agreed on (to update under m.mu).
+func (m *Manager) planPull(f *folder, p Peer, base string, remote Index) ([]action, map[string]string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if base != p.Addr {
 		// Remember where it was, for when discovery doesn't find it.
 		for i := range f.Peers {
@@ -117,7 +152,10 @@ func (m *Manager) pull(f *folder, p Peer) (int, error) {
 				f.Peers[i].Addr = base
 			}
 		}
-		_ = m.saveFolders()
+		if err := m.saveFolders(); err != nil {
+			// Only a hint: the next round, or discovery, finds it again.
+			diag.Logf("sync: save the folder list: %v", err)
+		}
 	}
 	agreed := f.st.Base[p.FP]
 	if agreed == nil {
@@ -125,21 +163,23 @@ func (m *Manager) pull(f *folder, p Peer) (int, error) {
 		f.st.Base[p.FP] = agreed
 	}
 	acts := plan(f.st.Local, remote, agreed)
-	work := 0
 	for _, a := range acts {
 		if a.kind != agree {
-			work++
+			f.status.Total++
 		}
 	}
-	f.status.Total += work
-	m.mu.Unlock()
-	if len(acts) == 0 {
-		return 0, nil
-	}
+	return acts, agreed
+}
 
+// apply carries out a pull's actions and returns how many files it
+// fetched or removed, and the first failure.
+func (m *Manager) apply(ctx context.Context, f *folder, p Peer, base string, acts []action, agreed map[string]string) (int, error) {
 	n := 0
 	var firstErr error
 	for _, a := range acts {
+		if err := ctx.Err(); err != nil {
+			return n, err // closing: the rest waits for the next run
+		}
 		var err error
 		switch a.kind {
 		case agree:
@@ -148,7 +188,7 @@ func (m *Manager) pull(f *folder, p Peer) (int, error) {
 			m.mu.Unlock()
 			continue
 		case fetch, keepBoth:
-			err = m.fetch(f, p, base, a)
+			err = m.fetch(ctx, f, p, base, a)
 		case remove:
 			err = m.remove(f, a)
 		}
@@ -164,9 +204,6 @@ func (m *Manager) pull(f *folder, p Peer) (int, error) {
 			firstErr = fmt.Errorf("%s: %w", a.path, err)
 		}
 	}
-	m.mu.Lock()
-	_ = m.saveState(f)
-	m.mu.Unlock()
 	return n, firstErr
 }
 
@@ -176,48 +213,40 @@ var errChangedHere = errors.New("changed on this device meanwhile")
 
 // fetch downloads a peer's version of a file, through a temporary file
 // checked against its hash, over this device's copy (kept aside first as
-// a conflict copy for keepBoth).
-func (m *Manager) fetch(f *folder, p Peer, base string, a action) error {
-	dest := filepath.Join(f.Root, filepath.FromSlash(a.path))
-	tmpDir := filepath.Join(f.Root, internalDir)
-	if err := os.MkdirAll(tmpDir, 0o755); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(tmpDir, "*.part")
+// a conflict copy for keepBoth). Every path goes through an os.Root, so
+// a link inside the folder can't lead a write outside it.
+func (m *Manager) fetch(ctx context.Context, f *folder, p Peer, base string, a action) error {
+	root, err := os.OpenRoot(f.Root)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name())
-
-	ctx, cancel := context.WithTimeout(context.Background(), 24*time.Hour)
-	defer cancel()
-	body, err := m.fetchFile(ctx, p.FP, base, f.ID, a.path)
-	if err != nil {
-		tmp.Close()
+	defer root.Close() //nolint:errcheck // a directory handle: nothing is written through it
+	if err := root.MkdirAll(internalDir, 0o700); err != nil {
 		return err
 	}
-	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(tmp, h), body)
-	body.Close()
-	if cerr := tmp.Close(); err == nil {
-		err = cerr
-	}
+	tmp, err := os.CreateTemp(filepath.Join(f.Root, internalDir), "*.part")
 	if err != nil {
 		return err
 	}
-	if hex.EncodeToString(h.Sum(nil)) != a.remote.Hash {
-		return errors.New("changed on the other device while downloading")
+	tmpRel := filepath.Join(internalDir, filepath.Base(tmp.Name()))
+	defer root.Remove(tmpRel) //nolint:errcheck // after a download that worked it's already gone, renamed into place
+	if err := m.download(ctx, tmp, p, base, f.ID, a); err != nil {
+		return err
 	}
 
+	rel := filepath.FromSlash(a.path)
 	m.mu.Lock()
 	local, had := f.st.Local[a.path]
 	m.mu.Unlock()
-	if !onDisk(dest, local, had) {
+	if !onDisk(root, rel, local, had) {
 		return errChangedHere
 	}
 	if a.kind == keepBoth {
-		copyRel := m.conflictName(f.Root, a.path)
-		if err := os.Rename(dest, filepath.Join(f.Root, filepath.FromSlash(copyRel))); err != nil {
+		copyRel, err := m.conflictName(root, a.path)
+		if err != nil {
+			return err
+		}
+		if err := root.Rename(rel, filepath.FromSlash(copyRel)); err != nil {
 			return err
 		}
 		m.mu.Lock()
@@ -226,17 +255,19 @@ func (m *Manager) fetch(f *folder, p Peer, base string, a action) error {
 		f.st.Local[copyRel] = e
 		m.mu.Unlock()
 	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+	if err := root.MkdirAll(filepath.Dir(rel), 0o755); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp.Name(), dest); err != nil {
+	if err := root.Rename(tmpRel, rel); err != nil {
 		return err
 	}
 	if a.remote.MTime != 0 {
 		mt := time.Unix(0, a.remote.MTime)
-		_ = os.Chtimes(dest, mt, mt)
+		// Keeping the peer's time is a courtesy: the entry below records
+		// whatever time the file ends up with.
+		_ = root.Chtimes(rel, mt, mt)
 	}
-	info, err := os.Stat(dest)
+	info, err := root.Stat(rel)
 	if err != nil {
 		return err
 	}
@@ -246,21 +277,49 @@ func (m *Manager) fetch(f *folder, p Peer, base string, a action) error {
 	return nil
 }
 
+// download writes the peer's version of a file into tmp, closing it,
+// and checks it is the version its index announced.
+func (m *Manager) download(ctx context.Context, tmp *os.File, p Peer, base, id string, a action) (err error) {
+	defer func() { err = errors.Join(err, tmp.Close()) }()
+	ctx, cancel := context.WithTimeout(ctx, 24*time.Hour)
+	defer cancel()
+	body, err := m.fetchFile(ctx, p.FP, base, id, a.path)
+	if err != nil {
+		return err
+	}
+	defer body.Close()
+	h := sha256.New()
+	// No more than the announced size, so a peer can't fill the disk.
+	n, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(body, a.remote.Size+1))
+	if err != nil {
+		return err
+	}
+	if n != a.remote.Size || hex.EncodeToString(h.Sum(nil)) != a.remote.Hash {
+		return errors.New("changed on the other device while downloading")
+	}
+	return nil
+}
+
 // remove deletes this device's copy of a file the peer deleted, unless
 // it changed here meanwhile, and folders left empty by it.
 func (m *Manager) remove(f *folder, a action) error {
-	dest := filepath.Join(f.Root, filepath.FromSlash(a.path))
+	root, err := os.OpenRoot(f.Root)
+	if err != nil {
+		return err
+	}
+	defer root.Close() //nolint:errcheck // a directory handle: nothing is written through it
+	rel := filepath.FromSlash(a.path)
 	m.mu.Lock()
 	local, had := f.st.Local[a.path]
 	m.mu.Unlock()
-	if !onDisk(dest, local, had) {
+	if !onDisk(root, rel, local, had) {
 		return errChangedHere
 	}
-	if err := os.Remove(dest); err != nil && !os.IsNotExist(err) {
+	if err := root.Remove(rel); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	for dir := filepath.Dir(dest); dir != f.Root && strings.HasPrefix(dir, f.Root); dir = filepath.Dir(dir) {
-		if os.Remove(dir) != nil { // only succeeds when empty
+	for dir := path.Dir(a.path); dir != "."; dir = path.Dir(dir) {
+		if root.Remove(filepath.FromSlash(dir)) != nil { // only succeeds when empty
 			break
 		}
 	}
@@ -270,19 +329,20 @@ func (m *Manager) remove(f *folder, a action) error {
 	return nil
 }
 
-// onDisk reports whether the file at p is still the one the index knows:
-// absent for no entry or a deletion, else the same size and time.
-func onDisk(p string, e Entry, had bool) bool {
-	info, err := os.Stat(p)
+// onDisk reports whether the file at rel is still the one the index
+// knows: absent for no entry or a deletion, else a regular file of the
+// same size and time.
+func onDisk(root *os.Root, rel string, e Entry, had bool) bool {
+	info, err := root.Lstat(rel)
 	if !had || e.Deleted {
-		return os.IsNotExist(err)
+		return errors.Is(err, fs.ErrNotExist)
 	}
 	return err == nil && info.Mode().IsRegular() && info.Size() == e.Size && info.ModTime().UnixNano() == e.MTime
 }
 
 // conflictName is a free name for this device's version of a file both
 // devices edited: "report (conflict, Silver Fox 2026-11-20 14.05).pdf".
-func (m *Manager) conflictName(root, rel string) string {
+func (m *Manager) conflictName(root *os.Root, rel string) (string, error) {
 	dir, name := path.Split(rel)
 	ext := path.Ext(name)
 	stem := strings.TrimSuffix(name, ext)
@@ -298,9 +358,15 @@ func (m *Manager) conflictName(root, rel string) string {
 		if i > 1 {
 			n = fmt.Sprintf("%s (%s %d)%s", stem, label, i, ext)
 		}
-		rel := dir + n
-		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); os.IsNotExist(err) {
-			return rel
+		c := dir + n
+		_, err := root.Lstat(filepath.FromSlash(c))
+		if errors.Is(err, fs.ErrNotExist) {
+			return c, nil
+		}
+		if err != nil {
+			// Not knowing whether a name is free would otherwise loop
+			// forever.
+			return "", err
 		}
 	}
 }

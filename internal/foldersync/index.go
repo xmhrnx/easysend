@@ -70,94 +70,121 @@ func ignored(name string) bool {
 // time) keep their entry from prev, others are hashed; files gone since
 // prev become deletions. changed reports whether anything differs.
 func scan(root string, prev Index, self string, now time.Time) (idx Index, changed bool, err error) {
-	idx = make(Index, len(prev))
-	seen := make(map[string]bool, len(prev))
-	unreadable := map[string]bool{}
-	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, werr error) error {
-		if werr != nil {
-			if p == root {
-				return werr
-			}
-			// A folder that can't be read: keep what was known under it,
-			// rather than take its files for deleted.
-			if rel, rerr := relPath(root, p); rerr == nil {
-				unreadable[rel] = true
-			}
-			if d != nil && d.IsDir() {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if p == root {
-			return nil
-		}
-		if ignored(d.Name()) {
-			if d.IsDir() {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if !d.Type().IsRegular() {
-			return nil // folders are walked; links and devices aren't synced
-		}
-		rel, rerr := relPath(root, p)
-		if rerr != nil {
-			return nil
-		}
-		info, ierr := d.Info()
-		if ierr != nil {
-			unreadable[rel] = true
-			return nil
-		}
-		seen[rel] = true
-		size, mtime := info.Size(), info.ModTime().UnixNano()
-		old, had := prev[rel]
-		if had && !old.Deleted && old.Size == size && old.MTime == mtime {
-			idx[rel] = old
-			return nil
-		}
-		hash, herr := hashFile(p)
-		if herr != nil {
-			unreadable[rel] = true
-			if had {
-				idx[rel] = old
-			}
-			return nil
-		}
-		if had && !old.Deleted && old.Hash == hash {
-			// Touched, same content: same version.
-			old.Size, old.MTime = size, mtime
-			idx[rel] = old
-			changed = true
-			return nil
-		}
-		idx[rel] = Entry{Size: size, MTime: mtime, Hash: hash, Changed: now.UnixNano(), By: self}
-		changed = true
-		return nil
-	})
-	if err != nil {
+	s := &scanner{
+		root: root, prev: prev, self: self, now: now,
+		idx:        make(Index, len(prev)),
+		seen:       make(map[string]bool, len(prev)),
+		unreadable: map[string]bool{},
+	}
+	if err := filepath.WalkDir(root, s.visit); err != nil {
 		return nil, false, err
 	}
-	for rel, old := range prev {
-		if seen[rel] {
+	s.forget()
+	return s.idx, s.changed, nil
+}
+
+// scanner is one scan's progress.
+type scanner struct {
+	root, self string
+	now        time.Time
+	prev, idx  Index
+	// seen holds the files found; unreadable the files and folders that
+	// couldn't be read, whose entries are kept as they were.
+	seen, unreadable map[string]bool
+	changed          bool
+}
+
+// visit is the WalkDir callback: it indexes regular files, and skips
+// what isn't synced.
+func (s *scanner) visit(p string, d fs.DirEntry, werr error) error {
+	if werr != nil {
+		if p == s.root {
+			return werr
+		}
+		// A folder that can't be read: keep what was known under it,
+		// rather than take its files for deleted.
+		if rel, rerr := relPath(s.root, p); rerr == nil {
+			s.unreadable[rel] = true
+		}
+		if d != nil && d.IsDir() {
+			return fs.SkipDir
+		}
+		return nil
+	}
+	if p == s.root {
+		return nil
+	}
+	if ignored(d.Name()) {
+		if d.IsDir() {
+			return fs.SkipDir
+		}
+		return nil
+	}
+	if d.Type().IsRegular() { // folders are walked; links and devices aren't synced
+		s.file(p, d)
+	}
+	return nil
+}
+
+// file indexes the regular file at p, hashing it unless it's unchanged
+// since prev.
+func (s *scanner) file(p string, d fs.DirEntry) {
+	rel, err := relPath(s.root, p)
+	if err != nil {
+		return
+	}
+	info, err := d.Info()
+	if err != nil {
+		s.unreadable[rel] = true
+		return
+	}
+	s.seen[rel] = true
+	size, mtime := info.Size(), info.ModTime().UnixNano()
+	old, had := s.prev[rel]
+	if had && !old.Deleted && old.Size == size && old.MTime == mtime {
+		s.idx[rel] = old
+		return
+	}
+	hash, err := hashFile(p)
+	if err != nil {
+		s.unreadable[rel] = true
+		if had {
+			s.idx[rel] = old
+		}
+		return
+	}
+	s.changed = true
+	if had && !old.Deleted && old.Hash == hash {
+		// Touched, same content: same version.
+		old.Size, old.MTime = size, mtime
+		s.idx[rel] = old
+		return
+	}
+	s.idx[rel] = Entry{Size: size, MTime: mtime, Hash: hash, Changed: s.now.UnixNano(), By: s.self}
+}
+
+// forget records the files of prev that weren't found as deleted, and
+// drops deletions older than tombstoneAge.
+func (s *scanner) forget() {
+	for rel, old := range s.prev {
+		if s.seen[rel] {
 			continue
 		}
-		if underAny(rel, unreadable) {
-			idx[rel] = old
+		if underAny(rel, s.unreadable) {
+			s.idx[rel] = old
 			continue
 		}
 		if old.Deleted {
-			if now.Sub(time.Unix(0, old.Changed)) < tombstoneAge {
-				idx[rel] = old
+			if s.now.Sub(time.Unix(0, old.Changed)) < tombstoneAge {
+				s.idx[rel] = old
 			} else {
-				changed = true
+				s.changed = true
 			}
 			continue
 		}
-		idx[rel] = Entry{Deleted: true, Changed: now.UnixNano(), By: self}
-		changed = true
+		s.idx[rel] = Entry{Deleted: true, Changed: s.now.UnixNano(), By: s.self}
+		s.changed = true
 	}
-	return idx, changed, nil
 }
 
 // underAny reports whether rel is one of paths or inside one of them.
@@ -179,11 +206,11 @@ func relPath(root, p string) (string, error) {
 }
 
 func hashFile(p string) (string, error) {
-	f, err := os.Open(p)
+	f, err := os.Open(p) //nolint:gosec // p is a file WalkDir found inside the synced folder
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer f.Close() //nolint:errcheck // only read; a failed read is already reported by io.Copy
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err
@@ -202,13 +229,15 @@ func cleanPath(p string) string {
 		return ""
 	}
 	for part := range strings.SplitSeq(c, "/") {
-		if part == "" || part == "." || part == ".." || ignored(part) {
-			return ""
-		}
-		// A drive or volume name would leave the folder on Windows.
-		if strings.Contains(part, ":") {
+		if !validPart(part) {
 			return ""
 		}
 	}
 	return c
+}
+
+// validPart reports whether part can be one element of a synced path.
+func validPart(part string) bool {
+	// A drive or volume name would leave the folder on Windows.
+	return part != "" && part != "." && part != ".." && !ignored(part) && !strings.Contains(part, ":")
 }
