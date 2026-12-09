@@ -74,7 +74,9 @@ where received files go by default.
      extension), and the App Group `group.app.easysend`; enable the group on
      both App IDs.
    - Create two "App Store" provisioning profiles, one for each App ID, with
-     the "Apple Distribution" certificate.
+     the same "Apple Distribution" certificate exported with its private key
+     in `IOS_CERT_BASE64`. Regenerate both profiles when rotating the
+     certificate. Giode signs with the first certificate in each profile.
 2. Create the iOS app in App Store Connect with the bundle ID `app.easysend`.
 3. Add the `IOS_*` secrets, then publish a release. Upload `EasySend.ipa` with
    Transporter. Without both profiles the job only checks the simulator build.

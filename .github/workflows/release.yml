@@ -1,5 +1,5 @@
-# Written by giode ci from giode.toml; rerun giode ci -f after changing
-# [ci] there rather than editing this file.
+# Based on giode ci, with project-specific Apple signing and notarization.
+# Preserve these steps if regenerating the workflow.
 # Builds when a GitHub release is published and adds the files to it.
 name: release
 
@@ -99,18 +99,32 @@ jobs:
           security import cert.p12 -k build.keychain -P "$MACOS_CERT_PASS" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
           rm cert.p12
-      - name: Build
-        env:
-          # Signed with the certificate's Developer ID identity, and
-          # notarized with these (macos.notary_id, macos.notary_team_id
-          # when not set here).
-          GIODE_NOTARY_ID: ${{ secrets.GIODE_NOTARY_ID }}
-          GIODE_NOTARY_TEAM_ID: ${{ secrets.GIODE_NOTARY_TEAM_ID }}
-          GIODE_NOTARY_PASS: ${{ secrets.GIODE_NOTARY_PASS }}
+      - name: Build DMG
         run: |
-          release=""
-          if [ -n "$MACOS_CERT_BASE64" ]; then release="-release"; fi
-          giode build $release dmg
+          if [[ -n "$MACOS_CERT_BASE64" ]]; then
+            giode build -release dmg
+          else
+            giode build dmg
+          fi
+      - name: Notarize and staple DMG
+        if: env.MACOS_CERT_BASE64 != ''
+        timeout-minutes: 20
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.GIODE_NOTARY_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.GIODE_NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.GIODE_NOTARY_PASS }}
+        run: |
+          if [[ -z "$NOTARY_APPLE_ID" && -z "$NOTARY_TEAM_ID" && -z "$NOTARY_PASSWORD" ]]; then
+            echo "::warning::Notarization secrets are not configured. The signed DMG is not notarized."
+            exit 0
+          fi
+          shopt -s nullglob
+          dmgs=(dist/macos/*.dmg)
+          if [[ ${#dmgs[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one DMG to notarize."
+            exit 1
+          fi
+          bash .github/scripts/notarize-dmg.sh "${dmgs[0]}"
       - name: Mac App Store certificates and profile
         if: env.MACOS_STORE_CERT_BASE64 != '' && env.MACOS_INSTALLER_CERT_BASE64 != '' && env.MACOS_PROFILE_BASE64 != ''
         env:
@@ -162,11 +176,16 @@ jobs:
           IOS_CERT_PASS: ${{ secrets.IOS_CERT_PASS }}
         run: |
           echo "$IOS_CERT_BASE64" | base64 -d > cert.p12
-          security create-keychain -p ci build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p ci build.keychain
-          security import cert.p12 -k build.keychain -P "$IOS_CERT_PASS" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+          keychain="$RUNNER_TEMP/easysend-ios.keychain-db"
+          security create-keychain -p ci "$keychain"
+          existing=()
+          while IFS= read -r path; do
+            existing+=("$path")
+          done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"([^"]+)".*$/\1/' | awk -v current="$keychain" 'NF && $0 != current')
+          security list-keychains -d user -s "$keychain" "${existing[@]}"
+          security unlock-keychain -p ci "$keychain"
+          security import cert.p12 -k "$keychain" -P "$IOS_CERT_PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$keychain"
           rm cert.p12
           echo "$IOS_PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/app.mobileprovision"
           echo "GIODE_IOS_PROFILE=$RUNNER_TEMP/app.mobileprovision" >> "$GITHUB_ENV"
@@ -183,6 +202,7 @@ jobs:
           # app's and the share extension's; without them, check that
           # the app builds for the simulator.
           if [ -n "$GIODE_IOS_PROFILE" ] && [ -n "$GIODE_IOS_SHARE_PROFILE" ]; then
+            bash .github/scripts/check-ios-signing.sh "$RUNNER_TEMP/easysend-ios.keychain-db"
             giode build ios
           else
             if [ -n "$GIODE_IOS_PROFILE" ]; then
