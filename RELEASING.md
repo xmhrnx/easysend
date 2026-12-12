@@ -6,12 +6,20 @@ as `v1.4.2.7` also sets the build number; otherwise the run number does, so
 every store upload gets a new one). The workflow builds every package and
 attaches them all to the release.
 
-The workflow is written by the Giode CLI from the `[ci]` section of
-`giode.toml`: run `giode ci -f` instead of editing it, then redo the two pins by
-hand (the CLI at `giode-cli/cmd/giode@v0.1.51-alpha.1` instead of `@latest`,
-and `go-version-file: go.mod` instead of `go-version: stable`). If a platform
-fails and the release gets no files, Actions → Attach builds attaches what the
-run built.
+Only publishing a release starts this build. Branch and tag pushes start no
+workflows. Deploy the website manually under **Actions → Website → Run workflow**.
+Relay and Attach builds are also manual.
+
+The release workflow customizes the output of `giode ci`. If you regenerate it,
+keep the pinned CLI version, `go-version-file: go.mod`, the Apple signing checks,
+DMG notarization and separate Mac App Store packaging steps. Keep
+`trigger = "release"` and `dispatch = false` in `giode.toml`.
+
+The Mac job saves the DMG as `macos-dmg` before starting the store build.
+The store app and installer sign in a separate keychain, with time limits
+for each stage. Only a verified installer is uploaded as `macos-store`.
+If a platform fails, **Actions → Attach builds** can attach the saved
+artifacts using the original run ID and release tag.
 
 | Where | What the release gets | Needs |
 | --- | --- | --- |

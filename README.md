@@ -126,12 +126,12 @@ built on Giode's `support` package. The settings live in `ui/support.go`.
 
 ## Releases
 
-`.github/workflows/release.yml` (written by `giode ci` from the `[ci]` section of
-giode.toml) runs only when a GitHub release is published: it runs the tests, builds the
-Linux (.deb, .rpm), Windows (setup .exe, .msix), Android (.apk, .aab), macOS (.dmg) and iOS
-packages, and attaches them to the release. Packages are signed when the repository has
-the signing secrets the workflow names; otherwise they're unsigned. After changing `[ci]`,
-regenerate it with `giode ci -f`.
+Publishing a GitHub release starts the [release workflow](.github/workflows/release.yml).
+It builds and attaches the Linux, Windows, Android, macOS and iOS packages
+using the configured signing secrets. See [Releasing EasySend](RELEASING.md)
+for signing requirements and artifact recovery.
+
+Pushes start no workflows. To deploy the website, select **Actions → Website → Run workflow**.
 
 ## Privacy
 
