@@ -1,0 +1,60 @@
+package ui
+
+import (
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// sidebar is the navigation column on wide windows.
+type sidebar struct {
+	u     *UI
+	items []*giode.PressableElement
+	self  *giode.PressableElement
+}
+
+func newSidebar(u *UI) *sidebar {
+	s := &sidebar{u: u}
+	for _, e := range navEntries {
+		p := giode.Pressable(func(ps giode.PressState) giode.Element { return s.item(e, ps) }).
+			Label(design.Tr(e.label)).
+			OnClick(func(giode.ClickEvent) { u.Go(e.screen) })
+		s.items = append(s.items, p)
+	}
+	s.self = giode.Pressable(func(ps giode.PressState) giode.Element { return s.deviceCard(ps) }).
+		Label(design.Tr("This device")).
+		OnClick(func(giode.ClickEvent) { u.Go(screenReceive) })
+	return s
+}
+
+func (s *sidebar) Layout(gtx layout.Context) layout.Dimensions {
+	navs := make([]giode.Element, len(s.items))
+	for i, p := range s.items {
+		navs[i] = p
+	}
+	brand := <row style={giode.Styles{Gap: 12, Align: giode.AlignCenter, Padding: giode.Inset{Left: 6, Bottom: 22, Top: 6}}}>
+		         {s.u.logoElement(38)}
+		         <stack style={giode.Styles{Gap: 0}}>
+			         <text props="EasySend" style={giode.Styles{FontFamily: design.FontDisplay, FontWeight: giode.FontWeightBold, FontSize: 19, Color: "theme.text"}} />
+			         <text props={design.Tr("Share anything, anywhere")} style={design.Small} />
+		         </stack>
+	         </row>
+	kids := append(append([]giode.Element{brand}, navs...), design.Spacer())
+	// On short windows (a phone held sideways) the device card would be
+	// cut off; the Receive screen shows the same.
+	if gtx.Metric.PxToDp(gtx.Constraints.Max.Y) >= sidebarCardMinHeight {
+		kids = append(kids, s.self)
+	}
+	safe := giode.SafeArea()
+	return <stack style={giode.Styles{
+		       Width: design.Width(252 + safe.Left), Height: -1, Gap: 4, Background: "theme.surface",
+		       Padding: giode.Inset{Top: 16 + s.u.topInset(), Bottom: 16 + safe.Bottom, Left: 16 + safe.Left, Right: 16},
+	       }}>
+		       {...kids}
+	       </stack>.Layout(gtx)
+}
+
+// sidebarCardMinHeight is the window height, in dp, from which the
+// sidebar has room for the device card.
+const sidebarCardMinHeight = 520

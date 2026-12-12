@@ -1,0 +1,19 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// NewSheet is a modal panel: a bottom sheet on phones, a centered dialog
+// from 600dp wide.
+func NewSheet(open *bool, title string, body, footer func() giode.Element) *sheet.Sheet {
+	s := <giode.Sheet props={open, body} style={giode.Styles{Background: "theme.surface", Color: "theme.text"}} />.Adaptive(true)
+	if title != "" {
+		s.Title(title)
+	}
+	if footer != nil {
+		s.Footer(footer)
+	}
+	return s
+}

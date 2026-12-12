@@ -1,0 +1,9 @@
+package qr
+
+import "github.com/xmhrnx/giode/v2"
+
+func Loading() giode.Element {
+	return <box style={giode.Styles{Width: 150, Height: 150, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+		       {giode.Spinner(giode.Styles{Width: 24, Height: 24, Color: "theme.primary"})}
+	       </box>
+}

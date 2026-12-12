@@ -1,0 +1,35 @@
+package ui
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/platform"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *sidebar) deviceCard(ps giode.PressState) giode.Element {
+	self := s.u.eng.Self()
+	st := s.u.eng.Settings.Get()
+	bg := design.Surface2
+	if ps.Hovered {
+		bg = design.Surface3
+	}
+	status, dot := design.Tr("Visible nearby"), "theme.success"
+	if !st.Discoverable {
+		status, dot = design.Tr("Hidden"), "theme.muted"
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 10, Padding: giode.UniformInset(14), BorderRadius: 16, Background: bg}}>
+		       <text props={design.Tr("THIS DEVICE")} style={design.Overline} />
+		       <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       {design.Orb(design.DeviceIcon(platform.DeviceType), 34)}
+			       <stack style={giode.Styles{Gap: 2, FlexGrow: 1}}>
+				       <text props={self.Name} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 13.5, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
+				       <text props={self.IP} style={design.Small} />
+			       </stack>
+		       </row>
+		       <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter}}>
+			       <box style={giode.Styles{Width: 7, Height: 7, BorderRadius: 4, Background: dot}} />
+			       <text props={status} style={design.Small} />
+		       </row>
+	       </stack>
+}

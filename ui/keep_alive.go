@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"easysend/ui/internal/design"
 	"log"
 	"runtime"
 	"time"
@@ -51,8 +52,8 @@ func (k *keepAlive) update() {
 	// On Android a foreground service keeps EasySend reachable after
 	// it leaves the screen, so requests arrive (and notify) without
 	// opening the app.
-	k.ready = k.hold(k.ready, runtime.GOOS == "android" && k.u.ReceivesInBackground(), tr("Ready to receive from nearby devices"))
-	k.transfers = k.hold(k.transfers, k.transferring(), tr("Transferring files"))
+	k.ready = k.hold(k.ready, runtime.GOOS == "android" && k.u.ReceivesInBackground(), design.Tr("Ready to receive from nearby devices"))
+	k.transfers = k.hold(k.transfers, k.transferring(), design.Tr("Transferring files"))
 }
 
 // updateScreen keeps the screen on while EasySend serves links. iOS

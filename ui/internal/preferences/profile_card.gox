@@ -1,0 +1,15 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) profileCard() giode.Element {
+	return <Card props={design.Tr("Profile & look"), "sparkles"}>
+		       {Block(design.Tr("Language"), "", s.language, 260)}
+		       {Block(design.Tr("Device name"), design.Tr("How you appear to nearby devices and on browser pages."), s.name, 260)}
+		       {Block(design.Tr("Appearance"), "", s.theme, 280)}
+		       {Block(design.Tr("Accent color"), "", s.accent, 240)}
+	       </Card>
+}

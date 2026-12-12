@@ -1,0 +1,27 @@
+package qr
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
+
+var codes bitmapCache
+
+// View reuses the raster at every display size.
+func View(app *giode.App, text string, size int) giode.Element {
+	entry := codes.get(app.Post, text)
+	if entry.readyAt.IsZero() {
+		return Loading()
+	}
+	if entry.image == nil {
+		return <text props={design.Tr("Failed")} style={design.Muted} />
+	}
+	pad := size / 14
+	box := giode.Styles{Background: "#FFFFFF", BorderRadius: 14, Padding: giode.UniformInset(pad), Width: prop.Width(size), Height: prop.Height(size)}
+	return fadeIn{start: entry.readyAt, child: <box style={box}>
+		                                           <image image={entry.image} style={giode.Styles{Width: -1, Height: -1}} />
+	                                           </box>}
+}

@@ -1,0 +1,18 @@
+package ui
+
+import (
+	"easysend/internal/item"
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *incomingDialog) fileRow(f string, size int64) giode.Element {
+	return <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+		       {design.Tile(design.FileIcon(f), 32, "theme.primary")}
+		       <box style={giode.Styles{FlexGrow: 1}}>
+			       <text props={f} style={giode.Styles{FontFamily: design.FontText, FontSize: 13.5, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
+		       </box>
+		       <text props={item.HumanSize(size)} style={design.Small} />
+	       </row>
+}

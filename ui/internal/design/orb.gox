@@ -1,0 +1,17 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
+
+// Orb is a round badge: a dark disc with an accent ring and icon.
+func Orb(iconName string, size int) giode.Element {
+	return <box style={giode.Styles{
+		       Width: prop.Width(size), Height: prop.Height(size), BorderRadius: prop.BorderRadius(size / 2),
+		       Background: Surface2, BorderWidth: 1, BorderColor: Ring,
+		       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+	       }}>
+		       {Icon(iconName, size*9/20, "theme.primary")}
+	       </box>
+}

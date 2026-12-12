@@ -1,0 +1,15 @@
+package ui
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// logoElement renders the app icon at size dp.
+func (u *UI) logoElement(size int) giode.Element {
+	if u.logo == nil {
+		return design.Orb("send", size)
+	}
+	return <image image={u.logo} style={giode.Styles{Width: design.Width(size), Height: design.Height(size)}} />
+}

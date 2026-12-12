@@ -1,0 +1,54 @@
+package ui
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
+
+// View is the root view, run every frame.
+func (u *UI) View() giode.Element {
+	page := u.page()
+	overlays := []giode.Element{u.incoming, u.pin, u.compose, u.address, u.settings.LanguageDialog()}
+	overlays = append(overlays, u.syncModel.Sheets()...)
+	overlays = append(overlays, u.help, u.toasts)
+	// The app is drawn edge to edge (Config.EdgeToEdge): the page runs
+	// under the status bar and home indicator, padded clear of them, and
+	// on phones the tab bar floats over it.
+	safe := giode.SafeArea()
+	body := giode.Responsive(
+		giode.Breakpoint{MaxWidth: 760, Name: "compact", View: func() giode.Element {
+			return <box style={giode.Styles{Width: -1, Height: -1, Background: "theme.background"}}>
+				       {toastInset(u, u.topInset())}
+				       <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.Inset{Top: u.topInset(), Left: safe.Left, Right: safe.Right}}}>{page}</box>
+				       <box style={giode.Styles{Position: giode.PositionAbsolute, Left: prop.Left(design.NavMargin + safe.Left), Right: prop.Right(design.NavMargin + safe.Right), Bottom: prop.Bottom(design.NavBottom())}}>{u.bottomNav}</box>
+			       </box>
+		}},
+		giode.Breakpoint{View: func() giode.Element {
+			// The sidebar runs to the window's edges, keeping its content
+			// clear of the system bars itself (see sidebar.Layout).
+			return <row style={giode.Styles{Width: -1, Height: -1, Background: "theme.background", Wrap: giode.WrapNoWrap}}>
+				       {toastInset(u, u.topInset())}
+				       {u.sidebar}
+				       <box style={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.Inset{Top: u.topInset(), Right: safe.Right, Bottom: safe.Bottom}}}>{page}</box>
+			       </row>
+		}},
+	)
+	main := <box style={giode.Styles{Width: -1, Height: -1}}>{body}</box>
+	if u.frame != nil {
+		// Over the top of the page and sidebar, which leave room for it.
+		main = <box style={giode.Styles{Width: -1, Height: -1}}>
+			       {body}
+			       <box style={giode.Styles{Position: giode.PositionAbsolute, Top: giode.Flush, Left: giode.Flush, Width: -1}}>{u.frame}</box>
+		       </box>
+	}
+	// Overlays (sheets, toasts) place themselves relative to where they
+	// sit, so each sits at the window's top-left, over the page: in the
+	// column after a full-height page they started at the bottom edge,
+	// and toasts asked to go to the top landed at the bottom.
+	kids := []giode.Element{main}
+	for _, o := range overlays {
+		kids = append(kids, <box style={giode.Styles{Position: giode.PositionAbsolute, Top: giode.Flush, Left: giode.Flush, Width: -1, Height: -1}}>{o}</box>)
+	}
+	return <box style={giode.Styles{Width: -1, Height: -1}}>{...kids}</box>
+}

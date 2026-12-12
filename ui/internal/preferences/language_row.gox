@@ -1,0 +1,32 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *languageDialog) row(name, code string, ps giode.PressState) giode.Element {
+	selected := d.u.Engine.Settings.Get().Language == code
+	bg, fg := "transparent", "theme.text"
+	switch {
+	case ps.Pressed:
+		bg = design.Pressed
+	case ps.Hovered:
+		bg = design.Hover
+	}
+	var mark giode.Element = <box style={giode.Styles{Width: 18, Height: 18}} />
+	if selected {
+		fg = "theme.primary"
+		mark = design.Icon("check", 18, "theme.primary")
+	}
+	return <row style={giode.Styles{
+		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(14, 12),
+		       BorderRadius: 12, Background: bg,
+	       }}>
+		       <box style={giode.Styles{FlexGrow: 1}}>
+			       <text props={name} style={giode.Styles{FontFamily: design.FontText, FontSize: 15, Color: fg}} />
+		       </box>
+		       {mark}
+	       </row>
+}

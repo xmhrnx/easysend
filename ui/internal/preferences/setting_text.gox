@@ -1,0 +1,15 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func settingText(title, desc string) giode.Element {
+	text := []giode.Element{<text props={title} style={design.Strong} />}
+	if desc != "" {
+		text = append(text, <text props={desc} style={design.Small} />)
+	}
+	return <stack style={giode.Styles{Gap: 3, FlexGrow: 1}}>{...text}</stack>
+}

@@ -1,0 +1,8 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Spacer grows to fill a row.
+func Spacer() giode.Element { return <box style={giode.Styles{FlexGrow: 1}} /> }

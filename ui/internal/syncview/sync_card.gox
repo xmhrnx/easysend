@@ -1,0 +1,135 @@
+package syncview
+
+import (
+	"context"
+	"easysend/internal/engine"
+	"easysend/internal/item"
+	"easysend/ui/internal/design"
+	"easysend/ui/platform"
+	"os"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// syncCard is a synced folder: its status, its devices and actions.
+type syncCard struct {
+	u      *Model
+	f      engine.SyncedFolder
+	invite *giode.ButtonElement
+	open   *giode.ButtonElement
+	now    *iconbutton.Button
+	stop   *giode.ButtonElement
+}
+
+func newSyncCard(u *Model) *syncCard {
+	c := &syncCard{u: u}
+	c.invite = design.PrimaryButton(design.Tr("Add device"), "plus", func() { u.syncDevices.open(c.f.Folder) })
+	c.open = design.SoftButton(design.Tr("Open"), "external", c.openFolder)
+	c.now = design.IconAction("refresh", design.Tr("Sync now"), func() {
+		u.Engine.SyncNow()
+		u.Toast(giode.ToastInfo, design.Tr("Syncing…"))
+	})
+	c.stop = design.DangerButton(design.Tr("Stop syncing"), "x", func() {
+		f := c.f
+		u.confirm.ask(design.Tr("Stop syncing “{folder}”?", "folder", f.Name),
+			design.Tr("It stops syncing with every device. The files stay on each device, as they are now."),
+			design.Tr("Stop syncing"), func() {
+				u.Engine.RemoveSyncFolder(f.ID)
+				u.Toast(giode.ToastSuccess, design.Tr("Stopped syncing {folder}", "folder", f.Name))
+			})
+	})
+	return c
+}
+
+// syncCardFor returns the card of a folder, keeping its state across
+// frames.
+func (u *Model) syncCardFor(f engine.SyncedFolder) *syncCard {
+	c := giode.Keyed(design.Scope("syncfolder"), f.ID, func() *syncCard { return newSyncCard(u) })
+	c.f = f
+	return c
+}
+
+func (c *syncCard) openFolder() {
+	root := c.f.Root
+	go func() {
+		err := os.MkdirAll(root, 0o755) //nolint:gosec // a folder of the user's files, readable like their other folders
+		if err == nil {
+			err = open.Folder(context.Background(), c.u.App, root)
+		}
+		if err != nil {
+			c.u.App.Post(func() {
+				c.u.Toast(giode.ToastError, design.Tr("Couldn't open the folder: {error}", "error", err.Error()))
+			})
+		}
+	}()
+}
+
+// status is the folder's state in a few words, and its color.
+func (c *syncCard) status() (string, string) {
+	st := c.f.Status
+	switch {
+	case st.Err != "":
+		return st.Err, "theme.danger"
+	case st.Syncing && st.Total > 0:
+		return design.Tr("Syncing {done} of {total}", "done", st.Done, "total", design.Count("files", st.Total)), "theme.primary"
+	case st.Syncing:
+		return design.Tr("Checking for changes…"), "theme.muted"
+	case len(c.f.Peers) == 0:
+		return design.Tr("Not shared with any device yet"), "theme.muted"
+	}
+	for _, p := range c.f.Peers {
+		if ps := st.Peers[p.FP]; ps.Err != "" {
+			return design.Tr("Couldn't sync everything with {name}", "name", c.u.syncDeviceName(p)), "theme.danger"
+		}
+	}
+	if st.LastSync.IsZero() {
+		return design.Tr("Waiting to sync"), "theme.muted"
+	}
+	return design.Tr("Up to date · checked {when}", "when", design.TimeAgo(st.LastSync)), "theme.success"
+}
+
+func (c *syncCard) content() giode.Element {
+	f := c.f
+	status, color := c.status()
+	size := design.Count("files", f.Status.Files) + " · " + item.HumanSize(f.Status.Bytes)
+	head := <row style={giode.Styles{Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		        {design.Tile("folder", 44, "theme.primary")}
+		        <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
+			        <text props={f.Name} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 16, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
+			        <text props={c.u.DisplayPath(f.Root)} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.muted", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
+		        </stack>
+		        {c.now}
+	        </row>
+	statusRow := <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		             <box style={giode.Styles{FlexGrow: 1}}>
+			             <text props={status} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: color, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
+		             </box>
+		             <text props={size} style={design.Small} />
+	             </row>
+	var peers []giode.Element
+	for _, p := range f.Peers {
+		peers = append(peers, c.peerRow(p))
+	}
+	if len(peers) == 0 {
+		peers = append(peers, <text props={design.Tr("Add the devices this folder should be on. Each one is asked first.")} style={design.Muted} />)
+	}
+	devices := <stack style={giode.Styles{Width: -1, Gap: 12, Padding: giode.UniformInset(14), BorderRadius: 14, BorderWidth: 1, BorderColor: "theme.border"}}>
+		           {...append([]giode.Element{<text props={design.Tr("Devices")} style={design.Overline} />}, peers...)}
+	           </stack>
+	actions := []giode.Element{c.invite}
+	if platform.CanOpenFolders {
+		actions = append(actions, c.open)
+	}
+	actions = append(actions, design.Spacer(), c.stop)
+	return <design.Card style={giode.Styles{}}>
+		       {head}
+		       {statusRow}
+		       {devices}
+		       <design.SideBySide style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter}}>{...actions}</design.SideBySide>
+	       </design.Card>
+}
+
+func (c *syncCard) Layout(gtx layout.Context) layout.Dimensions { return c.content().Layout(gtx) }

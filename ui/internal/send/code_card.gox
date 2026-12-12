@@ -1,0 +1,57 @@
+package send
+
+import (
+	"easysend/internal/transfer"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/qr"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// codeCard shows the code of an internet transfer, with a QR code
+// Magic Wormhole apps scan.
+type codeCard struct {
+	u          *Selection
+	t          transfer.Transfer
+	copy, link *giode.ButtonElement
+	cancel     *iconbutton.Button
+}
+
+func (u *Selection) codeCardFor(t transfer.Transfer) *codeCard {
+	c := giode.Keyed(design.Scope("code"), t.ID, func() *codeCard {
+		c := &codeCard{u: u}
+		c.copy = design.SoftButton(design.Tr("Copy code"), "copy", func() { u.Copy(c.t.Code, design.Tr("Code")) })
+		c.link = design.SoftButton(design.Tr("Copy link"), "link", func() { u.Copy(c.url(), design.Tr("Link")) })
+		c.cancel = design.IconAction("x", design.Tr("Cancel"), func() { u.Engine.Transfers.Cancel(c.t.ID) })
+		return c
+	})
+	c.t = t
+	return c
+}
+
+func (c *codeCard) url() string { return "wormhole-transfer:" + c.t.Code }
+
+func (c *codeCard) Layout(gtx layout.Context) layout.Dimensions {
+	t := c.t
+	kids := []giode.Element{<text props={design.StatusText(t)} style={design.Muted} />}
+	if !t.Status.Finished() {
+		if t.Code == "" {
+			kids = append(kids, qr.Loading(), c.cancel)
+		} else {
+			kids = append(kids, qr.View(c.u.App, c.url(), 150),
+				<text props={t.Code} style={giode.Styles{FontFamily: design.FontDisplay, FontSize: 19, FontWeight: giode.FontWeightBold, Color: "theme.primary"}} />.Selectable("code-"+t.ID),
+				<row style={giode.Styles{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapWrap, Justify: giode.JustifyCenter}}>
+					{c.copy}
+					{c.link}
+					{c.cancel}
+				</row>,
+				<text props={design.Tr("They enter it in EasySend → Receive, the wormhole command or any Magic Wormhole app.")} style={design.Small} />)
+		}
+	}
+	if t.Status == transfer.Active {
+		kids = append(kids, design.ProgressBar(t.Progress()))
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapWrap, Justify: giode.JustifyCenter}}>{...kids}</stack>.Layout(gtx)
+}

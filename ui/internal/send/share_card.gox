@@ -1,0 +1,75 @@
+package send
+
+import (
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/qr"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/segmented"
+)
+
+// shareCard is a browser link with its QR code.
+type shareCard struct {
+	u     *Selection
+	v     engine.ShareView
+	where *segmented.Control // Same Wi-Fi, Anywhere
+	copy  *giode.ButtonElement
+	stop  *giode.ButtonElement
+}
+
+func (u *Selection) shareCardFor(v engine.ShareView) *shareCard {
+	c := giode.Keyed(design.Scope("share"), v.Token, func() *shareCard {
+		c := &shareCard{u: u}
+		c.where = giode.Input.Segmented(design.Tr("Same Wi-Fi"), design.Tr("Anywhere")).Icons(design.Icon("wifi", 15, ""), design.Icon("globe", 15, ""))
+		c.copy = design.SoftButton(design.Tr("Copy link"), "copy", func() { u.Copy(c.url(), design.Tr("Link")) })
+		c.stop = design.DangerButton(design.Tr("Stop sharing"), "x", func() { u.Engine.StopShare(c.v.Token) })
+		return c
+	})
+	c.v = v
+	return c
+}
+
+// anywhere is whether the card shows the link for other networks.
+func (c *shareCard) anywhere() bool { return c.where.Selected() == 1 }
+
+// url is the link shown: on the local network, or through the relay
+// ("" while that connects).
+func (c *shareCard) url() string {
+	if c.anywhere() {
+		return c.v.AnywhereURL
+	}
+	return c.v.LANURL
+}
+
+// how says in a sentence how the chosen link works.
+func (c *shareCard) how() string {
+	if c.anywhere() {
+		return design.Tr("Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.")
+	}
+	return design.Tr("For people on the same Wi-Fi as you. The fastest way.")
+}
+
+func (c *shareCard) Layout(gtx layout.Context) layout.Dimensions {
+	url := c.url()
+	kids := []giode.Element{<box style={giode.Styles{Width: -1}}>{c.where}</box>}
+	if url != "" {
+		kids = append(kids, qr.View(c.u.App, url, 150),
+			<text props={url} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.text", TextAlign: giode.TextAlignCenter}} />.Selectable("url-"+c.v.Token))
+	} else {
+		kids = append(kids, qr.Loading(), <text props={design.Tr("Getting the link ready…")} style={design.Small} />)
+	}
+	actions := []giode.Element{c.stop}
+	if url != "" {
+		actions = append([]giode.Element{c.copy}, actions...)
+	}
+	kids = append(kids, <row style={giode.Styles{Gap: 6, Wrap: giode.WrapWrap, Justify: giode.JustifyCenter}}>{...actions}</row>,
+		<text props={c.details()} style={design.Small} />)
+	if c.anywhere() {
+		kids = append(kids, <text props={c.how()} style={design.Small} />)
+	} else if len(c.v.OtherURLs) > 0 {
+		kids = append(kids, design.LinkHelp(c.v.OtherURLs, "url-alt-"+c.v.Token))
+	}
+	return <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 7}}>{...kids}</stack>.Layout(gtx)
+}

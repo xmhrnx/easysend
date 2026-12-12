@@ -2,19 +2,13 @@ package ui
 
 import (
 	"easysend/assets"
+	"easysend/ui/internal/design"
 	"fmt"
 
 	"gioui.org/font"
 	"gioui.org/font/gofont"
 	"gioui.org/font/opentype"
-
 	"github.com/xmhrnx/giode/v2"
-)
-
-// Font families used by the styles.
-const (
-	fontText    = "Inter"
-	fontDisplay = "Inter Display"
 )
 
 // LoadFonts registers Inter (and the Go fonts as a fallback for glyphs
@@ -25,11 +19,11 @@ func LoadFonts() error {
 		family string
 		weight font.Weight
 	}{
-		{assets.InterRegular, fontText, font.Normal},
-		{assets.InterMedium, fontText, font.Medium},
-		{assets.InterSemiBold, fontText, font.SemiBold},
-		{assets.InterBold, fontText, font.Bold},
-		{assets.InterDisplayBold, fontDisplay, font.Bold},
+		{assets.InterRegular, design.FontText, font.Normal},
+		{assets.InterMedium, design.FontText, font.Medium},
+		{assets.InterSemiBold, design.FontText, font.SemiBold},
+		{assets.InterBold, design.FontText, font.Bold},
+		{assets.InterDisplayBold, design.FontDisplay, font.Bold},
 	}
 	var all []font.FontFace
 	for _, f := range faces {

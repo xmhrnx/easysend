@@ -1,0 +1,53 @@
+package ui
+
+import (
+	"easysend/internal/item"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// composeDialog writes a text note to send.
+type composeDialog struct {
+	u      *UI
+	isOpen bool
+	sheet  *sheet.Sheet
+	text   *input.Input
+	add    *giode.ButtonElement
+	cancel *giode.ButtonElement
+}
+
+func newComposeDialog(u *UI) *composeDialog {
+	d := &composeDialog{u: u}
+	d.text = giode.Input.Text(design.Tr("Type a message, a link, a password…"), giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}).Lines(5, 12)
+	d.add = design.SheetPrimary(design.Tr("Add"), "plus", d.submit)
+	d.cancel = design.SheetSecondary(design.Tr("Cancel"), func() { d.isOpen = false })
+	d.sheet = design.NewSheet(&d.isOpen, design.Tr("Send text"), d.content, func() giode.Element { return design.SheetActions(d.cancel, d.add) })
+	return d
+}
+
+func (d *composeDialog) open() {
+	d.isOpen = true
+	d.text.Focus()
+}
+
+func (d *composeDialog) submit() {
+	if d.text.Text() == "" {
+		return
+	}
+	d.u.selection.AddItems([]item.Item{item.FromText(d.text.Text())})
+	d.text.SetText("")
+	d.isOpen = false
+}
+
+func (d *composeDialog) content() giode.Element {
+	return <stack style={giode.Styles{Gap: 12, Width: -1}}>
+		       <text props={design.Tr("Receivers can copy it with one tap.")} style={design.Muted} />
+		       {d.text}
+	       </stack>
+}
+
+func (d *composeDialog) Layout(gtx layout.Context) layout.Dimensions { return d.sheet.Layout(gtx) }

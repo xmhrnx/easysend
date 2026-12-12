@@ -1,0 +1,11 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
+
+// Icon renders a registered icon at size dp in color ("" inherits).
+func Icon(name string, size int, color string) giode.Element {
+	return <icon props={name} style={giode.Styles{Width: prop.Width(size), Height: prop.Height(size), Color: color}} />
+}

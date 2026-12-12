@@ -1,0 +1,21 @@
+package receive
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (r *Screen) content() giode.Element {
+	panel := <design.Card style={giode.Styles{Gap: 11}}>
+		         {r.hero()}
+		         <divider style={giode.Styles{Color: "theme.border"}} />
+		         {r.codeCard()}
+		         <divider style={giode.Styles{Color: "theme.border"}} />
+		         {r.browser}
+	         </design.Card>
+	return <design.PageFrame props={design.Tr("Receive"), design.Tr("Others can send to you nearby, with a code, or from any browser."), nil}>
+		       {panel}
+		       {...r.recent()}
+	       </design.PageFrame>
+}

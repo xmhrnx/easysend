@@ -4,6 +4,7 @@ import (
 	"context"
 	"easysend/internal/diag"
 	"easysend/internal/netutil"
+	"easysend/ui/internal/design"
 	"strconv"
 
 	"github.com/xmhrnx/giode/v2"
@@ -50,24 +51,9 @@ func canReport() bool { return reportURL != "" }
 // donateText describes donating the way this install takes donations.
 func donateText() string {
 	if store.BillingRequired() {
-		return tr("EasySend is free. If it helps you, leave a tip — it unlocks nothing, it just says thanks.")
+		return design.Tr("EasySend is free. If it helps you, leave a tip — it unlocks nothing, it just says thanks.")
 	}
-	return tr("EasySend is free. If it helps you, buy me a coffee on Ko-fi.")
-}
-
-// supportCard is the Help & support section of Settings.
-func (s *settingsScreen) supportCard() giode.Element {
-	var rows []giode.Element
-	if canReport() {
-		rows = append(rows, settingRow(tr("Report a problem"), tr("Something not working? Tell us — no account needed."), s.report))
-	}
-	if s.u.help.CanDonate() {
-		rows = append(rows, settingRow(tr("Support EasySend"), donateText(), s.donate))
-	}
-	// The log a report would attach, for pasting anywhere: addresses,
-	// ports and what the networking did, with link tokens hidden.
-	rows = append(rows, settingRow(tr("Networking log"), tr("Copy what EasySend's networking did recently, to share when something doesn't connect."), s.copyLog))
-	return settingsCard(tr("Help & support"), "heart", rows...)
+	return design.Tr("EasySend is free. If it helps you, buy me a coffee on Ko-fi.")
 }
 
 // networkLog is what "Include recent logs" attaches to a report: this
@@ -83,7 +69,7 @@ func (u *UI) openPrivacyPolicy() {
 	go func() {
 		if err := open.URL(context.Background(), u.app, privacyURL); err != nil {
 			u.app.Post(func() {
-				u.toast(giode.ToastError, tr("Couldn't open the privacy policy: {error}", "error", err.Error()))
+				u.toast(giode.ToastError, design.Tr("Couldn't open the privacy policy: {error}", "error", err.Error()))
 			})
 		}
 	}()

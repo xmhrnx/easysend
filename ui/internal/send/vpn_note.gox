@@ -1,0 +1,29 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// vpnNote tells people sending on the local network that a VPN can get
+// in the way: prominently when one is on, as a quiet tip otherwise.
+func (u *Selection) vpnNote() giode.Element {
+	if u.Engine.VPNOn() {
+		return <row style={giode.Styles{
+			       Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(12, 10), BorderRadius: 12, Width: -1, Wrap: giode.WrapNoWrap,
+			       BorderWidth: 1, BorderColor: design.Line("theme.warning"),
+		       }}>
+			       {design.Icon("shield", 16, "theme.warning")}
+			       <box style={giode.Styles{FlexGrow: 1}}>
+				       <text props={design.Tr("A VPN seems to be on. It can hide this device from others nearby, and hide them from you. If no one shows up, pause the VPN while you share.")} style={giode.Styles{FontFamily: design.FontText, FontSize: 12.5, Color: "theme.text"}} />
+			       </box>
+		       </row>
+	}
+	return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+		       {design.Icon("shield", 14, "theme.muted")}
+		       <box style={giode.Styles{FlexGrow: 1}}>
+			       <text props={design.Tr("Using a VPN? It can stop devices from finding each other. Pause it while you share.")} style={design.Small} />
+		       </box>
+	       </row>
+}

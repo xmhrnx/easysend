@@ -1,0 +1,55 @@
+package preferences
+
+import (
+	"easysend/internal/settings"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// accentPicker shows the accent colors as swatches.
+type accentPicker struct {
+	u      *Actions
+	swatch []*giode.PressableElement
+}
+
+func newAccentPicker(u *Actions) *accentPicker {
+	a := &accentPicker{u: u}
+	for i, ac := range accents {
+		p := giode.Pressable(func(ps giode.PressState) giode.Element {
+			selected := u.Engine.Settings.Get().Accent == i
+			ring := "transparent"
+			if selected {
+				ring = "theme.text"
+			} else if ps.Hovered {
+				ring = "theme.border"
+			}
+			var mark giode.Element = <box style={giode.Styles{}} />
+			if selected {
+				mark = design.Icon("check", 16, "#FFFFFF")
+			}
+			return <box style={giode.Styles{Padding: giode.UniformInset(3), BorderRadius: 20, BorderWidth: 2, BorderColor: ring}}>
+				       <box style={giode.Styles{
+					       Width: 30, Height: 30, BorderRadius: 15, BackgroundGradient: giode.Linear(135, ac.From, ac.To),
+					       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+				       }}>
+					       {mark}
+				       </box>
+			       </box>
+		}).Label(design.Tr(ac.Name)).OnClick(func(giode.ClickEvent) {
+			u.UpdateSettings(func(s *settings.Settings) { s.Accent = i })
+			u.ApplyTheme()
+		})
+		a.swatch = append(a.swatch, p)
+	}
+	return a
+}
+
+func (a *accentPicker) Layout(gtx layout.Context) layout.Dimensions {
+	kids := make([]giode.Element, len(a.swatch))
+	for i, p := range a.swatch {
+		kids[i] = p
+	}
+	return <row style={giode.Styles{Gap: 6}}>{...kids}</row>.Layout(gtx)
+}

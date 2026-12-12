@@ -2,7 +2,9 @@ package wormhole
 
 import (
 	"context"
+	"errors"
 	"io"
+	"strings"
 
 	ww "github.com/psanford/wormhole-william/wormhole"
 )
@@ -35,6 +37,13 @@ func (o *Offer) Reject() error { return o.msg.Reject() }
 
 // ReadText returns a text message.
 func (o *Offer) ReadText() (string, error) {
-	b, err := io.ReadAll(io.LimitReader(o.msg, 16<<20))
-	return string(b), err
+	// Wormhole has already decoded the entire text offer into memory.
+	// A fixed-size reader here would silently discard the end of a message.
+	if o.msg.Type != ww.TransferText {
+		return "", errors.New("expected a text offer")
+	}
+	var text strings.Builder
+	text.Grow(o.msg.TransferBytes)
+	_, err := io.Copy(&text, o.msg)
+	return text.String(), err
 }

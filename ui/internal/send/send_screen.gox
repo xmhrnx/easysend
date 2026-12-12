@@ -1,0 +1,82 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+	"time"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+)
+
+type Screen struct {
+	u          *Selection
+	scroll     *scroll.Scroll
+	drop       *dropZone
+	selection  *selectionPanel
+	method     *methodSelector
+	nearby     *nearbyPanel
+	link       *linkPanel
+	offer      offerState
+	transition sendTransition
+	retry      *giode.ButtonElement
+	lastResult giode.Element
+}
+
+func New(u *Selection) *Screen {
+	s := &Screen{u: u, drop: newDropZone(u), selection: newSelectionPanel(u),
+		nearby: newNearbyPanel(u), link: newLinkPanel(u)}
+	s.method = newMethodSelector(func(m method) {
+		s.transition.selectMethod(m, time.Now())
+		s.scroll.ScrollTo(0)
+	})
+	s.retry = design.SoftButton(design.Tr("Try again"), "refresh", func() { s.offer.retry = true })
+	s.scroll = giode.Scroll(s.content, design.ScrollStyles)
+	return s
+}
+
+func (s *Screen) content() giode.Element {
+	border := "theme.border"
+	if _, dragging := s.u.App.FileDrag(); dragging {
+		border = "theme.primary"
+	}
+	body := []giode.Element{s.method, <divider style={giode.Styles{Color: "theme.border"}} />}
+	right := []giode.Element{s.drop}
+	if len(s.u.items) > 0 || s.u.groupCount() > 1 {
+		right = append(right, s.selection)
+	}
+	slide := s.transition.split
+	pane := <stack style={giode.Styles{Width: -1, Gap: 6}}>{...right}</stack>
+	if slide > 0 {
+		if s.transition.target == s.transition.preview || s.lastResult == nil {
+			s.lastResult = s.result()
+		}
+		result := s.lastResult
+		if giode.Compact() {
+			body = append(body, pane, reveal{child: result, amount: slide})
+		} else {
+			body = append(body, splitPane{result: result, input: pane, amount: slide})
+		}
+	} else {
+		s.lastResult = nil
+		body = append(body, pane)
+	}
+	if s.transition.devices > 0 {
+		body = append(body, reveal{child: s.nearby, amount: s.transition.devices})
+	}
+	panels := []giode.Element{<design.Card style={giode.Styles{Gap: 10, BorderColor: border}}>{...body}</design.Card>}
+	if s.transition.options > 0 {
+		options := s.link.options()
+		if s.transition.preview == internet {
+			options = internetOptions()
+		}
+		panels = append(panels, reveal{child: options, amount: s.transition.options})
+	}
+	return <design.PageFrame props={design.Tr("Send"), design.Tr("Share files, folders and text — nearby, over the internet, or with a link."), nil}>{...panels}</design.PageFrame>
+}
+
+func (s *Screen) Layout(gtx layout.Context) layout.Dimensions {
+	s.transition.advance(gtx)
+	s.reconcile(gtx)
+	return s.scroll.Layout(gtx)
+}

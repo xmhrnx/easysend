@@ -1,0 +1,11 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// SectionTitle is a heading inside a screen, with optional trailing items.
+func SectionTitle(title string, trailing ...giode.Element) giode.Element {
+	kids := append([]giode.Element{<text props={title} style={Heading} />, Spacer()}, trailing...)
+	return <row style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 8, Wrap: giode.WrapNoWrap}}>{...kids}</row>
+}

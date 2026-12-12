@@ -1,0 +1,55 @@
+package send
+
+import (
+	"easysend/internal/item"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+)
+
+// selectionPanel lists what will be sent.
+type selectionPanel struct {
+	u        *Selection
+	list     *scroll.Scroll
+	clear    *giode.ButtonElement
+	newGroup *giode.ButtonElement
+}
+
+func newSelectionPanel(u *Selection) *selectionPanel {
+	small := giode.Styles{Color: "theme.muted", Background: design.Surface3, BorderRadius: 10, FontSize: 13, Padding: giode.SymmetricInset(12, 6)}
+	p := &selectionPanel{
+		u:        u,
+		clear:    <button props={design.Tr("Clear")} style={small} />.Variant(giode.VariantGhost).OnClick(u.clearItems),
+		newGroup: <button props={design.Tr("New group")} style={small} />.Variant(giode.VariantGhost).Icon(design.Icon("plus", 15, "")).OnClick(u.newGroup),
+	}
+	p.list = giode.Scroll(p.content, design.ScrollStyles).FitContent(true)
+	return p
+}
+
+func (p *selectionPanel) Layout(gtx layout.Context) layout.Dimensions {
+	gtx.Constraints.Max.Y = min(gtx.Constraints.Max.Y, gtx.Dp(208))
+	gtx.Constraints.Min.Y = 0
+	return p.list.Layout(gtx)
+}
+
+func (p *selectionPanel) content() giode.Element {
+	items := p.u.items
+	var rows []giode.Element
+	if tabs := p.groupTabs(); tabs != nil {
+		rows = append(rows, tabs)
+	}
+	title := design.SectionTitle(design.Count("items", len(items))+" · "+item.HumanSize(item.TotalSize(items)), p.newGroup, p.clear)
+	if len(items) == 0 {
+		// A new group, waiting for files.
+		title = design.SectionTitle(design.Tr("Empty group"), p.clear)
+		rows = append(rows, title, <text props={design.Tr("Add the files for this group, then tap the device to send them to. Other groups wait their turn.")} style={design.Muted} />)
+		return <stack style={giode.Styles{Gap: 7, Width: -1}}>{...rows}</stack>
+	}
+	rows = append(rows, title)
+	for _, it := range items {
+		rows = append(rows, p.row(it))
+	}
+	return <stack style={giode.Styles{Gap: 7, Width: -1}}>{...rows}</stack>
+}

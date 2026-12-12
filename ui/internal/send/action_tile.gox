@@ -1,0 +1,25 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// actionTile is an action as a square-ish tile, the phone layout.
+func actionTile(a *dropAction, primary bool, ps giode.PressState) giode.Element {
+	fg, border, bg := "theme.text", "theme.border", "transparent"
+	if primary {
+		fg, border = "theme.primary", design.Ring
+	}
+	if ps.Pressed {
+		bg = design.Pressed
+	}
+	return <stack style={giode.Styles{
+		       Width: -1, Align: giode.AlignCenter, Gap: 6, Padding: giode.SymmetricInset(2, 10),
+		       BorderRadius: 10, BorderWidth: 1, BorderColor: border, Background: bg,
+	       }}>
+		       {design.Icon(a.icon, 22, fg)}
+		       <text props={a.label} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightMedium, FontSize: 12, Color: fg}} />
+	       </stack>
+}

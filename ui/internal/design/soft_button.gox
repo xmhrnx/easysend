@@ -1,0 +1,18 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// SoftButton is a quiet button with a neutral outline.
+func SoftButton(label, iconName string, fn func()) *giode.ButtonElement {
+	b := <button props={label} style={giode.Styles{
+		     BorderColor: "theme.border", Background: "theme.text", Color: "theme.text", BorderWidth: 1,
+		     BorderRadius: 9, FontSize: 13, Padding: giode.SymmetricInset(12, 9),
+	     }} />.
+		Variant(giode.VariantOutlined).OnClick(fn)
+	if iconName != "" {
+		b.Icon(Icon(iconName, 17, ""))
+	}
+	return b
+}

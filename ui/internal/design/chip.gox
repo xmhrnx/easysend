@@ -1,0 +1,12 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Chip is a small outlined label in fg.
+func Chip(text, fg string) giode.Element {
+	return <box style={giode.Styles{BorderRadius: 99, BorderWidth: 1, BorderColor: Line(fg), Padding: giode.SymmetricInset(10, 3)}}>
+		       <text props={text} style={giode.Styles{FontFamily: FontText, FontWeight: giode.FontWeightMedium, FontSize: 12, Color: fg}} />
+	       </box>
+}

@@ -1,0 +1,10 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// SheetPrimary and SheetSecondary are the full-width sheet buttons.
+func SheetPrimary(label, iconName string, fn func()) *giode.ButtonElement {
+	return Wide(<PrimaryButton props={label, iconName, fn} />, PrimaryStyles)
+}

@@ -1,0 +1,22 @@
+package receive
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (r *Screen) recent() []giode.Element {
+	rows := []giode.Element{design.SectionTitle(design.Tr("Recently received")), r.filter}
+	for _, t := range r.u.Engine.Transfers.List() {
+		if matchesReceived(t, r.filter.Selected()) {
+			rows = append(rows, r.u.TransferRowFor(t))
+		}
+	}
+	if len(rows) == 2 {
+		rows = append(rows, <design.Card style={giode.Styles{Align: giode.AlignCenter}}>
+			                    <text props={design.Tr("Nothing here yet")} style={design.Muted} />
+		                    </design.Card>)
+	}
+	return rows
+}

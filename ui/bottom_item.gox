@@ -1,0 +1,24 @@
+package ui
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (b *bottomNav) item(e navEntry, _ giode.PressState) giode.Element {
+	active := b.u.current == e.screen
+	fg := "theme.muted"
+	pill := "transparent"
+	if active {
+		fg, pill = "theme.primary", design.Ring
+	}
+	ic := design.Icon(e.icon, 21, fg)
+	if n := b.u.badge(e.screen); n > 0 {
+		ic = giode.Badge("").On(ic)
+	}
+	return <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 4, Padding: giode.SymmetricInset(0, 8)}}>
+		       <box style={giode.Styles{BorderWidth: 1, BorderColor: pill, BorderRadius: 99, Padding: giode.SymmetricInset(18, 4)}}>{ic}</box>
+		       <text props={design.Tr(e.label)} style={giode.Styles{FontFamily: design.FontText, FontSize: 11.5, FontWeight: giode.FontWeightMedium, Color: fg}} />
+	       </stack>
+}

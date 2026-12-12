@@ -1,0 +1,12 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) sendingCard() giode.Element {
+	return <Card props={design.Tr("Sending"), "send"}>
+		       {Row(design.Tr("Clear the list after sending"), design.Tr("Once files are delivered, take them off the list so the next send starts fresh."), s.clearSent)}
+	       </Card>
+}

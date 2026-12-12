@@ -1,0 +1,43 @@
+package preferences
+
+import (
+	"easysend/internal/settings"
+	"easysend/ui/internal/design"
+	"easysend/ui/platform"
+	"runtime"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) receiving(cur settings.Settings) giode.Element {
+	folderControls := []giode.Element{s.openFolder}
+	if platform.IsDesktop {
+		folderControls = append(folderControls, s.folder)
+	}
+	saveTo := cur.DownloadDir
+	if platform.ReceivesToDownloads {
+		saveTo = design.Tr("Downloads › EasySend")
+	}
+
+	receiving := []giode.Element{
+		Block(design.Tr("Save files to"), saveTo, <row style={giode.Styles{Gap: 8}}>{...folderControls}</row>, 220),
+		Block(design.Tr("Accept automatically"), design.Tr("Save without asking from favorites (star a device) or from everyone."), s.accept, 300),
+		Row(design.Tr("Require a PIN"), design.Tr("Senders must type this PIN before you get a request."), s.requirePIN),
+	}
+	// Only while a PIN is required: a hidden row would still get a
+	// divider from the card.
+	if cur.RequirePIN {
+		receiving = append(receiving, Block(design.Tr("PIN"), design.Tr("Tell it to people who send to you."), s.pin, 160))
+	}
+	receiving = append(receiving,
+		Row(design.Tr("Notifications"), design.Tr("Tell me when something arrives while EasySend isn't open."), s.notify),
+	)
+	if !platform.IsDesktop {
+		hint := design.Tr("Stay reachable after you leave EasySend, with a notification showing it's ready.")
+		if runtime.GOOS == "ios" {
+			hint = design.Tr("Stay reachable for the short time iOS allows (about 30 seconds) after you leave EasySend.")
+		}
+		receiving = append(receiving, Row(design.Tr("Keep receiving in the background"), hint, s.background))
+	}
+	return Card(design.Tr("Receiving"), "inbox", receiving...)
+}

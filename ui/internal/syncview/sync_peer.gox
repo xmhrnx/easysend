@@ -1,0 +1,45 @@
+package syncview
+
+import (
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+func (c *syncCard) peerRow(p engine.SyncPeer) giode.Element {
+	f := c.f
+	name := c.u.syncDeviceName(p)
+	ps := f.Status.Peers[p.FP]
+	dot, sub := "theme.muted", design.Tr("Offline — syncs when it's back")
+	switch {
+	case ps.Err != "":
+		dot, sub = "theme.danger", ps.Err
+	case ps.Online && !ps.LastSync.IsZero():
+		dot, sub = "theme.success", design.Tr("Synced {when}", "when", design.TimeAgo(ps.LastSync))
+	case ps.Online:
+		dot, sub = "theme.success", design.Tr("Online")
+	case f.Status.LastSync.IsZero():
+		sub = design.Tr("Looking for it…")
+	}
+	remove := giode.Keyed(design.Scope("syncpeer"), f.ID+"/"+p.FP, func() *iconbutton.Button {
+		return design.IconAction("x", design.Tr("Stop syncing with this device"), nil)
+	})
+	remove.OnClick(func() {
+		c.u.confirm.ask(design.Tr("Stop syncing with {name}?", "name", name),
+			design.Tr("“{folder}” stops syncing with {name}. The files stay on both devices.", "folder", f.Name, "name", name),
+			design.Tr("Stop"), func() {
+				c.u.Engine.StopSyncWith(f.ID, p.FP)
+				c.u.Toast(giode.ToastSuccess, design.Tr("Stopped syncing with {name}", "name", name))
+			})
+	})
+	return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <box style={giode.Styles{Width: 8, Height: 8, BorderRadius: 4, Background: dot}} />
+		       <stack style={giode.Styles{FlexGrow: 1, Gap: 2}}>
+			       <text props={name} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightMedium, FontSize: 14, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
+			       <text props={sub} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.muted", MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
+		       </stack>
+		       {remove}
+	       </row>
+}

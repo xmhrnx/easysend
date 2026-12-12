@@ -1,0 +1,78 @@
+package send
+
+import (
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// deviceCard is a nearby device; clicking it sends the selection there.
+type deviceCard struct {
+	u     *Selection
+	peer  engine.Peer
+	press *giode.PressableElement
+	star  *iconbutton.Button
+}
+
+func newDeviceCard(u *Selection) *deviceCard {
+	c := &deviceCard{u: u}
+	c.press = giode.Pressable(c.content).OnClick(func(giode.ClickEvent) { u.sendTo(c.peer) })
+	c.star = giode.IconButton(design.Icon("star", 18, "theme.muted"), giode.Styles{BorderRadius: 10}).Variant(giode.IconButtonGhost).
+		Label(design.Tr("Favorite")).OnClick(func() { u.Engine.SetFavorite(c.peer.Device, !c.peer.Favorite) })
+	return c
+}
+
+// deviceCardFor returns the card of a peer, keeping its state across frames.
+func (u *Selection) deviceCardFor(p engine.Peer) *deviceCard {
+	c := giode.Keyed(design.Scope("device"), p.Fingerprint, func() *deviceCard { return newDeviceCard(u) })
+	c.peer = p
+	return c
+}
+
+func (c *deviceCard) content(ps giode.PressState) giode.Element {
+	p := c.peer
+	bg, border := "theme.surface", "theme.border"
+	shadow := giode.BoxShadow{}
+	if ps.Hovered {
+		border = "theme.primary"
+		shadow = giode.BoxShadow{Y: 10, Blur: 30, Color: "#00000033"}
+	}
+	if ps.Pressed {
+		bg = design.Surface2
+	}
+	if p.Favorite {
+		c.star.Icon(design.Icon("starfilled", 18, "#FBBF24"))
+	} else {
+		c.star.Icon(design.Icon("star", 18, "theme.muted"))
+	}
+	width := design.Width(254)
+	if giode.Compact() {
+		width = -1
+	}
+	details := []giode.Element{<text props={p.Alias} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 14, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />}
+	if model := p.Model(); model != "" {
+		details = append(details, <text props={model} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.muted", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />)
+	}
+	return <row style={giode.Styles{
+		       Width: width, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Gap: 9, Padding: giode.UniformInset(10), Background: bg, BorderRadius: 11,
+		       BorderWidth: 1, BorderColor: border, BoxShadow: shadow, Transition: giode.StyleTransition{Duration: 120e6},
+	       }}>
+		       {design.Orb(design.DeviceIcon(p.DeviceType), 34)}
+		       <stack style={giode.Styles{Gap: 2, FlexGrow: 1}}>
+			       <stack style={giode.Styles{Width: -1, Gap: 2}}>{...details}</stack>
+			       <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter}}>
+				       <box style={giode.Styles{Width: 7, Height: 7, BorderRadius: 4, Background: "theme.success"}} />
+				       <text props={p.IP} style={design.Small} />
+			       </row>
+		       </stack>
+		       {c.star}
+	       </row>
+}
+
+func (c *deviceCard) Layout(gtx layout.Context) layout.Dimensions {
+	c.press.Label(design.Tr("Send to {name}", "name", c.peer.Alias))
+	return c.press.Layout(gtx)
+}
