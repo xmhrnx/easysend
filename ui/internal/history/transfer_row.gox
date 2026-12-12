@@ -1,0 +1,71 @@
+package history
+
+import (
+	"easysend/internal/transfer"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// transferRow is one transfer in a list, with its actions.
+type transferRow struct {
+	u                          *Actions
+	t                          transfer.Transfer
+	cancel, open, copy, remove *iconbutton.Button
+	retry                      *giode.ButtonElement
+}
+
+func (u *Actions) TransferRowFor(t transfer.Transfer) *transferRow {
+	r := giode.Keyed(design.Scope("transfer"), t.ID, func() *transferRow {
+		r := &transferRow{u: u}
+		r.cancel = design.IconAction("x", design.Tr("Cancel"), func() { u.Engine.Transfers.Cancel(r.t.ID) })
+		r.open = design.IconAction("folder", showReceivedLabel(), func() { u.showReceived(r.t) })
+		r.copy = design.IconAction("copy", design.Tr("Copy text"), func() { u.Copy(r.t.Text, design.Tr("Text")) })
+		r.remove = design.IconAction("trash", design.Tr("Remove from history"), func() {
+			id := r.t.ID
+			giode.AfterLayout(func() { u.Engine.Transfers.Remove(id) })
+		})
+		r.retry = design.SoftButton(design.Tr("Enter PIN"), "lock", func() { u.Reopen(r.t) })
+		return r
+	})
+	r.t = t
+	return r
+}
+
+func (r *transferRow) Layout(gtx layout.Context) layout.Dimensions {
+	t := r.t
+	dirIcon, fg := "upload", "theme.primary"
+	verb := design.Tr("to {name}", "name", t.Peer)
+	if t.Direction == transfer.Incoming {
+		dirIcon, fg, verb = "download", "theme.primary", design.Tr("from {name}", "name", t.Peer)
+	}
+	if t.Text != "" {
+		dirIcon = "message"
+	}
+	sub := verb + " · " + design.MethodLabel(t.Method) + " · " + design.TimeAgo(t.Started)
+	info := []giode.Element{
+		<text props={design.TitleOf(t)} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 14.5, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />,
+		<text props={sub} style={design.Small} />,
+	}
+	if !t.Status.Finished() {
+		info = append(info, design.ProgressBar(t.Progress()), <text props={design.StatusText(t)} style={design.Small} />)
+	} else if t.Status != transfer.Done {
+		info = append(info, <text props={design.StatusText(t)} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.danger"}} />)
+	}
+	actions, under := r.actions(t)
+	if under != nil {
+		info = append(info, under)
+	}
+	header := <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		          <box style={giode.Styles{Align: giode.AlignStart}}>{design.Tile(dirIcon, 34, fg)}</box>
+		          <stack style={giode.Styles{Gap: 5, FlexGrow: 1}}>{...info}</stack>
+		          <row style={giode.Styles{Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...actions}</row>
+	          </row>
+	rows := []giode.Element{header}
+	if t.Text != "" {
+		rows = append(rows, design.MessageField("transfer-"+t.ID, t.Text))
+	}
+	return <design.Card style={giode.Styles{Gap: 7, Padding: giode.UniformInset(11)}}>{...rows}</design.Card>.Layout(gtx)
+}

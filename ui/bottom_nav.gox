@@ -1,0 +1,41 @@
+package ui
+
+import (
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// bottomNav is the tab bar on narrow windows and phones.
+type bottomNav struct {
+	u     *UI
+	items []*giode.PressableElement
+}
+
+func newBottomNav(u *UI) *bottomNav {
+	b := &bottomNav{u: u}
+	for _, e := range navEntries {
+		p := giode.Pressable(func(ps giode.PressState) giode.Element { return b.item(e, ps) }, giode.Styles{FlexGrow: 1}).
+			Label(design.Tr(e.label)).
+			OnClick(func(giode.ClickEvent) { u.Go(e.screen) })
+		b.items = append(b.items, p)
+	}
+	return b
+}
+
+func (b *bottomNav) Layout(gtx layout.Context) layout.Dimensions {
+	kids := make([]giode.Element, len(b.items))
+	for i, p := range b.items {
+		kids[i] = p
+	}
+	// A floating pill over the page, which runs to the bottom edge
+	// behind it (see UI.View).
+	return <row style={giode.Styles{
+		       Width: -1, Padding: giode.SymmetricInset(4, 2), Wrap: giode.WrapNoWrap,
+		       Background: "theme.surface", BorderRadius: design.NavRadius, BorderWidth: 1, BorderColor: "theme.border",
+		       BoxShadow: giode.BoxShadow{Y: 8, Blur: 28, Color: "#00000030"},
+	       }}>
+		       {...kids}
+	       </row>.Layout(gtx)
+}

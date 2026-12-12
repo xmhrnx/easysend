@@ -153,9 +153,9 @@ folders = true
 # rerun `giode ci -f` after changing it). Builds only when a GitHub release
 # is published, and attaches the packages to that release. After
 # regenerating, redo two edits by hand: pin the CLI
-# (giode-cli/cmd/giode@v0.1.42-alpha.1, not @latest) and use
+# (giode-cli/cmd/giode@v0.1.51-alpha.1, not @latest) and use
 # go-version-file: go.mod instead of go-version: stable.
 [ci]
 trigger = "release"
-test = ""                         # no test job: go vet and go test run before each push, not on release
+test = ""                         # no test job: giode test runs before each push, not on release
 dispatch = true                   # also Actions → release → Run workflow, on a release's tag

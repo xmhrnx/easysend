@@ -1,0 +1,71 @@
+package history
+
+import (
+	"easysend/internal/transfer"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+	"github.com/xmhrnx/giode/v2/ui/components/segmented"
+)
+
+// Screen lists transfers in progress and the history.
+type Screen struct {
+	u      *Actions
+	scroll *scroll.Scroll
+	filter *segmented.Control
+	clear  *giode.ButtonElement
+}
+
+func New(u *Actions) *Screen {
+	a := &Screen{u: u}
+	a.filter = giode.Input.Segmented(design.Tr("All"), design.Tr("Sent"), design.Tr("Received"))
+	a.filter.Styles(giode.Styles{Width: -1})
+	a.clear = design.SoftButton(design.Tr("Clear history"), "trash", func() { giode.AfterLayout(u.Engine.Transfers.ClearFinished) })
+	a.scroll = giode.Scroll(a.content, design.ScrollStyles)
+	return a
+}
+
+func (a *Screen) keep(t transfer.Transfer) bool {
+	switch a.filter.Selected() {
+	case 1:
+		return t.Direction == transfer.Outgoing
+	case 2:
+		return t.Direction == transfer.Incoming
+	}
+	return true
+}
+
+func (a *Screen) content() giode.Element {
+	var active, done []giode.Element
+	for _, t := range a.u.Engine.Transfers.List() {
+		if !a.keep(t) {
+			continue
+		}
+		if t.Status.Finished() {
+			done = append(done, a.u.TransferRowFor(t))
+		} else {
+			active = append(active, a.u.TransferRowFor(t))
+		}
+	}
+	body := []giode.Element{a.filter}
+	if len(active) > 0 {
+		body = append(body, design.SectionTitle(design.Tr("In progress")))
+		body = append(body, active...)
+	}
+	if len(done) > 0 {
+		body = append(body, design.SectionTitle(design.Tr("History"), a.clear))
+		body = append(body, done...)
+	}
+	if len(active)+len(done) == 0 {
+		body = append(body, <design.Card style={giode.Styles{Align: giode.AlignCenter, Padding: giode.UniformInset(24), Gap: 10}}>
+			                    {design.Orb("history", 46)}
+			                    <text props={design.Tr("Nothing here yet")} style={design.Heading} />
+			                    <text props={design.Tr("Transfers you send and receive show up here, with their progress.")} style={design.Muted} />
+		                    </design.Card>)
+	}
+	return <design.PageFrame props={design.Tr("Activity"), design.Tr("Every transfer, live and past."), nil}>{...body}</design.PageFrame>
+}
+
+func (a *Screen) Layout(gtx layout.Context) layout.Dimensions { return a.scroll.Layout(gtx) }

@@ -1,0 +1,14 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
+)
+
+// NewSwitch is a switch that stays dark: a neutral track, and a knob that
+// turns accent when on.
+func NewSwitch(label string, st giode.Styles) *toggle.Switch {
+	st.Background = Surface3
+	st.BorderColor = Surface3
+	return <giode.Input.Switch props={label} style={st} />.KnobColor("theme.muted", "theme.primary")
+}

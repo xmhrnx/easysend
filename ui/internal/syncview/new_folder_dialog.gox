@@ -1,0 +1,56 @@
+package syncview
+
+import (
+	"easysend/ui/internal/design"
+	"strings"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// newFolderDialog names a new synced folder, on phones: it's made in
+// EasySend's folder.
+type newFolderDialog struct {
+	u      *Model
+	isOpen bool
+	sheet  *sheet.Sheet
+	name   *input.Input
+	create *giode.ButtonElement
+	cancel *giode.ButtonElement
+}
+
+func newNewFolderDialog(u *Model) *newFolderDialog {
+	d := &newFolderDialog{u: u}
+	d.name = giode.Input.Text(design.Tr("Photos, Work, Notes…"), giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}).
+		Submit(func(string) { d.submit() })
+	d.create = design.SheetPrimary(design.Tr("Create"), "plus", d.submit)
+	d.cancel = design.SheetSecondary(design.Tr("Cancel"), func() { d.isOpen = false })
+	d.sheet = design.NewSheet(&d.isOpen, design.Tr("New synced folder"), d.content, func() giode.Element { return design.SheetActions(d.cancel, d.create) })
+	return d
+}
+
+func (d *newFolderDialog) open() {
+	d.name.SetText("")
+	d.isOpen = true
+	d.name.Focus()
+}
+
+func (d *newFolderDialog) submit() {
+	name := strings.TrimSpace(d.name.Text())
+	if name == "" {
+		return
+	}
+	d.isOpen = false
+	d.u.startSyncing(name, d.u.Engine.SyncFolderDir(name))
+}
+
+func (d *newFolderDialog) content() giode.Element {
+	return <stack style={giode.Styles{Gap: 14, Width: -1}}>
+		       <text props={design.Tr("A new folder in EasySend's folder, kept in sync with the devices you choose next. Add files to it from the Files app or by receiving them.")} style={design.Muted} />
+		       {d.name}
+	       </stack>
+}
+
+func (d *newFolderDialog) Layout(gtx layout.Context) layout.Dimensions { return d.sheet.Layout(gtx) }

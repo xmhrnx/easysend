@@ -1,0 +1,34 @@
+package send
+
+import (
+	"easysend/internal/item"
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+func (p *selectionPanel) row(it item.Item) giode.Element {
+	remove := giode.Keyed(design.Scope("sel-remove"), it.ID, func() *iconbutton.Button {
+		id := it.ID
+		return design.IconAction("x", design.Tr("Remove"), func() { p.u.removeItem(id) })
+	})
+	name, sub, ic := it.Name, item.HumanSize(it.Size), design.FileIcon(it.Name)
+	if it.Kind == item.Text {
+		return <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
+				       <text props={design.Tr("Text · {size}", "size", sub)} style={design.Small} />
+				       {design.MessageField("out-"+it.ID, it.Text)}
+			       </stack>
+			       {remove}
+		       </row>
+	}
+	return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       {design.Tile(ic, 32, "theme.accent")}
+		       <stack style={giode.Styles{FlexGrow: 1, Gap: 2}}>
+			       <text props={name} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightMedium, FontSize: 14, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
+			       <text props={sub} style={design.Small} />
+		       </stack>
+		       {remove}
+	       </row>
+}

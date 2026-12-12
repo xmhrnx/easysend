@@ -1,0 +1,49 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// groupName names group i for the user.
+func groupName(i int) string { return design.Tr("Group {n}", "n", i+1) }
+
+// groupTabs are the groups, to switch between, and the button for a new
+// one. Nothing to show for one group: it's just the send list.
+func (p *selectionPanel) groupTabs() giode.Element {
+	n := p.u.groupCount()
+	if n < 2 {
+		return nil
+	}
+	tabs := make([]giode.Element, 0, n)
+	for i := range n {
+		items := p.u.groupItems(i)
+		tab := giode.Keyed("sendgroup", strconv.Itoa(i), func() *giode.PressableElement {
+			return giode.Pressable(func(giode.PressState) giode.Element { return <box style={giode.Styles{}} /> })
+		})
+		active := i == p.u.group
+		tab.Label(groupName(i)).OnClick(func(giode.ClickEvent) { p.u.selectGroup(i) })
+		tab.Content(func(ps giode.PressState) giode.Element {
+			border, fg, bg := "theme.border", "theme.muted", "transparent"
+			switch {
+			case active:
+				border, fg = "theme.primary", "theme.primary"
+			case ps.Pressed:
+				bg, fg = design.Pressed, "theme.text"
+			case ps.Hovered:
+				fg = "theme.text"
+			}
+			return <row style={giode.Styles{
+				       Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(12, 6), BorderRadius: 99,
+				       BorderWidth: 1, BorderColor: border, Background: bg,
+			       }}>
+				       <text props={groupName(i)} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: fg}} />
+				       <text props={strconv.Itoa(len(items))} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.muted"}} />
+			       </row>
+		})
+		tabs = append(tabs, tab)
+	}
+	return <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>{...tabs}</row>
+}

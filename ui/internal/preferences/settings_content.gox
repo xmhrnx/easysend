@@ -1,0 +1,36 @@
+package preferences
+
+import (
+	"easysend/internal/settings"
+	"easysend/ui/internal/design"
+	"easysend/ui/platform"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) syncSwitches(cur settings.Settings) {
+	s.discoverable.SetChecked(cur.Discoverable)
+	s.login.SetChecked(s.u.App.LaunchAtLogin())
+}
+
+func (s *Screen) content() giode.Element {
+	cur := s.u.Engine.Settings.Get()
+	s.syncSwitches(cur)
+	s.language.Label(languageName(cur.Language))
+
+	body := []giode.Element{
+		s.profileCard(),
+		s.sendingCard(),
+		s.receiving(cur),
+	}
+	if platform.IsDesktop {
+		body = append(body, s.desktopCard())
+	}
+	body = append(body,
+		s.networkCard(),
+		s.internetCard(),
+		s.supportCard(),
+		s.aboutCard(),
+	)
+	return <design.PageFrame props={design.Tr("Settings"), design.Tr("Make EasySend yours."), nil}>{...body}</design.PageFrame>
+}

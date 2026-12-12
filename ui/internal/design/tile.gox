@@ -1,0 +1,17 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
+
+// Tile is a rounded square outlined in fg, holding an icon in fg.
+func Tile(iconName string, size int, fg string) giode.Element {
+	return <box style={giode.Styles{
+		       Width: prop.Width(size), Height: prop.Height(size), BorderRadius: prop.BorderRadius(size * 3 / 10),
+		       BorderWidth: 1, BorderColor: Line(fg),
+		       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+	       }}>
+		       {Icon(iconName, size/2, fg)}
+	       </box>
+}

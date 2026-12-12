@@ -1,0 +1,111 @@
+package syncview
+
+import (
+	"context"
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+	"easysend/ui/platform"
+	"errors"
+	"path/filepath"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+)
+
+// Screen lists the folders kept in sync with other devices.
+type Screen struct {
+	u      *Model
+	scroll *scroll.Scroll
+	add    *giode.ButtonElement
+	empty  *giode.ButtonElement
+}
+
+func New(u *Model) *Screen {
+	u.newFolder = newNewFolderDialog(u)
+	u.syncDevices = newSyncDevicesDialog(u)
+	u.confirm = newConfirmDialog()
+	s := &Screen{u: u}
+	s.add = design.PrimaryButton(design.Tr("Add folder"), "plus", s.addFolder)
+	s.empty = design.PrimaryButton(design.Tr("Add folder"), "plus", s.addFolder)
+	s.scroll = giode.Scroll(s.content, design.ScrollStyles)
+	return s
+}
+
+// addFolder starts syncing a folder: on desktops one the user picks; on
+// phones, where apps can't use the user's folders, a new one in
+// EasySend's, named in a sheet.
+func (s *Screen) addFolder() {
+	if !platform.IsDesktop {
+		s.u.newFolder.open()
+		return
+	}
+	go func() {
+		dir, err := files.PickFolder(context.Background(), s.u.App, files.FolderOptions{Title: design.Tr("Choose a folder to sync")})
+		if errors.Is(err, giode.ErrCanceled) {
+			return
+		}
+		s.u.App.Post(func() {
+			if err != nil {
+				s.u.Toast(giode.ToastError, design.Tr("Couldn't choose the folder: {error}", "error", err.Error()))
+				return
+			}
+			s.u.startSyncing(filepath.Base(dir), dir)
+		})
+	}()
+}
+
+// startSyncing adds a folder and goes on to choose its devices.
+func (u *Model) startSyncing(name, root string) {
+	f, err := u.Engine.AddSyncFolder(name, root)
+	if err != nil {
+		u.Toast(giode.ToastError, design.Tr("Couldn't sync the folder: {error}", "error", err.Error()))
+		return
+	}
+	u.syncDevices.open(f.Folder)
+}
+
+func (s *Screen) content() giode.Element {
+	folders := s.u.Engine.SyncFolders()
+	var body []giode.Element
+	for _, f := range folders {
+		body = append(body, s.u.syncCardFor(f))
+	}
+	var trailing giode.Element
+	if len(folders) == 0 {
+		how := design.Tr("Pick a folder on this computer, choose the devices to share it with, and it stays the same on all of them: add, change or delete a file on one, and the others follow.")
+		if !platform.IsDesktop {
+			how = design.Tr("Make a folder in EasySend, choose the devices to share it with, and it stays the same on all of them: add, change or delete a file on one, and the others follow.")
+		}
+		body = append(body, <design.Card style={giode.Styles{Align: giode.AlignCenter, Padding: giode.UniformInset(24), Gap: 10}}>
+			                    {design.Orb("sync", 46)}
+			                    <text props={design.Tr("No synced folders yet")} style={design.Heading} />
+			                    <text props={how} style={giode.Styles{FontFamily: design.FontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter, MaxWidth: 460}} />
+			                    <box style={giode.Styles{Padding: giode.Inset{Top: 6}}}>{s.empty}</box>
+		                    </design.Card>)
+		if !platform.IsDesktop {
+			body = append(body, <text props={design.Tr("Folders sync while EasySend is open, directly between your devices on the same network.")} style={design.Small} />)
+		}
+	} else {
+		trailing = s.add
+		body = append(body, <text props={design.Tr("Files go straight between your devices on the network, never through a server. When two devices change the same file, the later change wins and the other is kept as a conflict copy.")} style={design.Small} />)
+	}
+	return design.PageFrame(design.Tr("Sync"), design.Tr("Folders kept the same on your devices."), trailing, body...)
+}
+
+func (s *Screen) Layout(gtx layout.Context) layout.Dimensions { return s.scroll.Layout(gtx) }
+
+// syncDeviceName is a folder's device as the UI names it: its current
+// name from discovery, else the one remembered.
+func (u *Model) syncDeviceName(p engine.SyncPeer) string {
+	for _, d := range u.Engine.Peers() {
+		if d.Fingerprint == p.FP {
+			return d.Alias
+		}
+	}
+	if p.Name != "" {
+		return p.Name
+	}
+	return design.Tr("A device")
+}

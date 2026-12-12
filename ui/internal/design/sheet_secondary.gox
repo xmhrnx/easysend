@@ -1,0 +1,9 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func SheetSecondary(label string, fn func()) *giode.ButtonElement {
+	return Wide(<SoftButton props={label, "", fn} />, giode.Styles{BorderColor: "theme.border", Background: "theme.text", Color: "theme.text", BorderWidth: 1, BorderRadius: 12, FontSize: 14})
+}

@@ -1,0 +1,12 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// IconAction is a round ghost icon button.
+func IconAction(name, label string, fn func()) *iconbutton.Button {
+	return <giode.IconButton props={Icon(name, 18, "theme.muted")} style={giode.Styles{Color: "theme.text", BorderRadius: 10}} />.
+		Variant(giode.IconButtonGhost).Label(label).OnClick(fn)
+}

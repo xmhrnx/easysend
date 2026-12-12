@@ -1,0 +1,15 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// DangerButton is an outlined button for destructive actions.
+func DangerButton(label, iconName string, fn func()) *giode.ButtonElement {
+	b := <button props={label} style={giode.Styles{BorderColor: "theme.danger", Color: "theme.danger", BorderRadius: 9, FontSize: 13, Padding: giode.SymmetricInset(12, 8)}} />.
+		Variant(giode.VariantOutlined).OnClick(fn)
+	if iconName != "" {
+		b.Icon(Icon(iconName, 16, ""))
+	}
+	return b
+}

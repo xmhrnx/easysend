@@ -1,0 +1,37 @@
+package send
+
+import (
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+)
+
+// Keep the discovery controls in place as more devices appear.
+type deviceList struct {
+	u      *Selection
+	peers  []engine.Peer
+	scroll *scroll.Scroll
+}
+
+func newDeviceList(u *Selection) *deviceList {
+	l := &deviceList{u: u}
+	l.scroll = giode.Scroll(l.content, design.ScrollStyles).FitContent(true)
+	return l
+}
+
+func (l *deviceList) content() giode.Element {
+	cards := make([]giode.Element, len(l.peers))
+	for i, p := range l.peers {
+		cards[i] = l.u.deviceCardFor(p)
+	}
+	return <row style={giode.Styles{Gap: 8, Width: -1, Wrap: giode.WrapWrap, Padding: giode.Inset{Right: 9}}}>{...cards}</row>
+}
+
+func (l *deviceList) Layout(gtx layout.Context) layout.Dimensions {
+	gtx.Constraints.Min.Y = 0
+	gtx.Constraints.Max.Y = min(gtx.Constraints.Max.Y, gtx.Dp(178))
+	return l.scroll.Layout(gtx)
+}

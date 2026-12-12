@@ -1,0 +1,22 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// SheetActions lays out a sheet's buttons side by side, equally wide.
+func SheetActions(buttons ...*giode.ButtonElement) giode.Element {
+	kids := make([]giode.Element, len(buttons))
+	for i, b := range buttons {
+		kids[i] = <box style={giode.Styles{FlexGrow: 1}}>{b}</box>
+	}
+	// Clear of the home indicator: the app is drawn edge to edge.
+	return <row style={giode.Styles{Width: -1, Gap: 10, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Top: 4, Bottom: 8 + giode.SafeArea().Bottom}}}>{...kids}</row>
+}
+
+// Wide makes a button fill its slot (sheet footers).
+func Wide(b *giode.ButtonElement, st giode.Styles) *giode.ButtonElement {
+	st.Width = -1
+	st.Padding = giode.SymmetricInset(16, 13)
+	return b.Styles(st)
+}

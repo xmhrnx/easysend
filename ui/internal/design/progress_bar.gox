@@ -1,0 +1,15 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// ProgressBar is a slim accent line.
+func ProgressBar(v float32) giode.Element {
+	if v < 0 {
+		v = 0
+	}
+	return <box style={giode.Styles{Width: -1, Height: 4, BorderRadius: 2, Background: Surface3, Overflow: giode.OverflowHidden}}>
+		       <box style={giode.Styles{WidthPct: Pct(v), Height: 4, BorderRadius: 2, Background: "theme.primary"}} />
+	       </box>
+}

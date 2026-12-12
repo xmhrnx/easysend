@@ -1,0 +1,13 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) internetCard() giode.Element {
+	return <Card props={design.Tr("Internet transfers"), "globe"}>
+		       {Block(design.Tr("Rendezvous server"), design.Tr("Leave empty for the public Magic Wormhole server."), s.rendezvous, 260)}
+		       {Block(design.Tr("Transit relay"), design.Tr("Used only when a direct connection isn't possible."), s.relay, 260)}
+	       </Card>
+}

@@ -1,0 +1,21 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Wormhole negotiates a single-use code. Expiry, PIN and download counts
+// are browser-share settings and cannot be applied to this protocol.
+func internetOptions() giode.Element {
+	return <design.Card style={giode.Styles{}}>
+		       <text props={design.Tr("Send anywhere with a code")} style={design.Heading} />
+		       <text props={design.Tr("Works across the internet, between any networks. Devices connect directly when they can, through a relay when they can't.")} style={design.Muted} />
+		       <row style={giode.Styles{Gap: 7, Wrap: giode.WrapWrap}}>
+			       {design.Chip(design.Tr("End-to-end encrypted"), "theme.success")}
+			       {design.Chip(design.Tr("Peer-to-peer"), "theme.primary")}
+			       {design.Chip(design.Tr("Works with Magic Wormhole apps"), "theme.accent")}
+		       </row>
+	       </design.Card>
+}

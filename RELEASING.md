@@ -8,7 +8,7 @@ attaches them all to the release.
 
 The workflow is written by the Giode CLI from the `[ci]` section of
 `giode.toml`: run `giode ci -f` instead of editing it, then redo the two pins by
-hand (the CLI at `giode-cli/cmd/giode@v0.1.35-alpha.1` instead of `@latest`,
+hand (the CLI at `giode-cli/cmd/giode@v0.1.51-alpha.1` instead of `@latest`,
 and `go-version-file: go.mod` instead of `go-version: stable`). If a platform
 fails and the release gets no files, Actions → Attach builds attaches what the
 run built.

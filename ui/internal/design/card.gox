@@ -1,0 +1,19 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Card is the standard panel.
+func Card(st giode.Styles, kids ...giode.Element) giode.Element {
+	base := giode.Styles{
+		FlexDirection: giode.FlexDirectionColumn, Gap: 10, Padding: giode.UniformInset(15),
+		Background: "theme.surface", BorderRadius: 16, BorderWidth: 1, BorderColor: "theme.border",
+		Width: -1,
+	}
+	if giode.Compact() {
+		base.Padding = giode.UniformInset(12)
+		base.BorderRadius = 14
+	}
+	return <box style={base.With(st)}>{...kids}</box>
+}

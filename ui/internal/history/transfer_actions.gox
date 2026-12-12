@@ -1,0 +1,39 @@
+package history
+
+import (
+	"easysend/internal/engine"
+	"easysend/internal/transfer"
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// actions are the row's buttons and status chip, and under is what goes
+// below its text instead (nil when nothing does).
+func (r *transferRow) actions(t transfer.Transfer) (actions []giode.Element, under giode.Element) {
+	if !t.Status.Finished() {
+		return []giode.Element{r.cancel}, nil
+	}
+	if engine.IsPINError(t) {
+		if giode.Compact() {
+			// On a phone, under the message: beside the chip and icons
+			// it left the text a few letters wide.
+			under = <box style={giode.Styles{Padding: giode.Inset{Top: 4}}}>{r.retry}</box>
+		} else {
+			actions = append(actions, r.retry)
+		}
+	}
+	if t.Text != "" {
+		actions = append(actions, r.copy)
+	}
+	if t.Direction == transfer.Incoming && t.Status == transfer.Done && len(savedFiles(t)) > 0 && t.Text == "" {
+		actions = append(actions, r.open)
+	}
+	if giode.Compact() {
+		if under == nil {
+			under = design.StatusChip(t)
+		}
+		return append(actions, r.remove), under
+	}
+	return append(actions, design.StatusChip(t), r.remove), under
+}

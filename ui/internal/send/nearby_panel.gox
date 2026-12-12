@@ -1,0 +1,74 @@
+package send
+
+import (
+	"easysend/internal/engine"
+	"easysend/internal/item"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// nearbyPanel lists the devices on the local network.
+type nearbyPanel struct {
+	u       *Selection
+	list    *deviceList
+	refresh *iconbutton.Button
+	addIP   *giode.ButtonElement
+}
+
+func newNearbyPanel(u *Selection) *nearbyPanel {
+	return &nearbyPanel{
+		u:       u,
+		list:    newDeviceList(u),
+		refresh: design.IconAction("refresh", design.Tr("Look again"), u.Engine.Refresh),
+		addIP:   design.SoftButton(design.Tr("Add by IP"), "plus", func() { u.Address() }),
+	}
+}
+
+func (n *nearbyPanel) Layout(gtx layout.Context) layout.Dimensions {
+	peers := n.u.Engine.Peers()
+	trailing := []giode.Element{n.addIP}
+	if n.u.Engine.Scanning() {
+		trailing = append(trailing, giode.Spinner(giode.Styles{Width: 20, Height: 20, Color: "theme.primary"}))
+	} else {
+		trailing = append(trailing, n.refresh)
+	}
+	head := design.SectionTitle(design.Tr("Nearby devices"), trailing...)
+	if len(peers) == 0 {
+		return <design.Card style={giode.Styles{Align: giode.AlignCenter, Gap: 6}}>
+			       {head}
+			       {design.Orb("wifi", 44)}
+			       <text props={design.Tr("Looking for devices on your network…")} style={design.Strong} />
+			       <text props={design.Tr("Open EasySend or LocalSend on the other device and connect both to the same Wi-Fi.")} style={giode.Styles{FontFamily: design.FontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}} />
+			       <box style={giode.Styles{Width: -1, Padding: giode.Inset{Top: 10}}}>{n.u.vpnNote()}</box>
+		       </design.Card>.Layout(gtx)
+	}
+	n.list.peers = peers
+	hint := design.Tr("Tap a device to send")
+	if len(n.u.items) == 0 {
+		hint = design.Tr("Choose something to send, then tap a device")
+	}
+	return <design.Card style={giode.Styles{}}>
+		       {head}
+		       <text props={hint} style={design.Muted} />
+		       {n.list}
+	       </design.Card>.Layout(gtx)
+}
+
+// sendTo sends the selection to a nearby device.
+func (u *Selection) sendTo(p engine.Peer) {
+	if len(u.items) == 0 {
+		u.Toast(giode.ToastInfo, design.Tr("Choose something to send first"))
+		return
+	}
+	items := append([]item.Item(nil), u.items...)
+	id := u.Engine.SendNearby(p.Device, items, "")
+	u.Watch(id, p, items)
+	what := ""
+	if u.groupCount() > 1 {
+		what = groupName(u.group) + ": "
+	}
+	u.Toast(giode.ToastInfo, what+design.Tr("Waiting for {name} to accept…", "name", p.Alias))
+}

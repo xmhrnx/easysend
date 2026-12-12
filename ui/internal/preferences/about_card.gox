@@ -1,0 +1,13 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) aboutCard() giode.Element {
+	return Card(design.Tr("About"), "info",
+		Row(design.Tr("EasySend {version}", "version", version()), "Nearby transfers speak the open LocalSend protocol; internet transfers speak Magic Wormhole. Both are end-to-end encrypted.", <box style={giode.Styles{}} />),
+		Row(design.Tr("Privacy"), design.Tr("No accounts, no ads, no tracking. The developer never sees what you send."), s.privacy),
+	)
+}

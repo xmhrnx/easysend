@@ -42,7 +42,7 @@ scan a QR code to upload files and messages from their phone's browser.
 Needs Go 1.26+ and the [Giode CLI](https://github.com/xmhrnx/giode-cli):
 
 ```bash
-go install github.com/xmhrnx/giode-cli/cmd/giode@latest
+go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.51-alpha.1
 ```
 
 ```bash
@@ -61,8 +61,13 @@ giode build android          # needs the Android SDK/NDK (giode doctor)
 giode build macos dmg ios    # on a Mac with Xcode
 ```
 
+The interface combines GOX views with Go state and layout code. Use the Giode
+CLI to build and test so the compiler includes the `.gox` files. Generated Go
+files are temporary.
+
 ```bash
-go test ./...
+giode fmt -check ui
+giode test ./...
 ```
 
 ## Layout
@@ -77,7 +82,8 @@ internal/natmap      UPnP IGD port mapping for public browser links
 internal/transfer    transfer tracking and history
 internal/settings    preferences
 internal/engine      runs the services, exposes state to the UI
-ui/                  Giode interface, one component per file
+ui/                  GOX app shell, navigation and dialogs
+ui/internal/         Send, Receive, history, sync, preferences and shared components
 assets/              icon (SVG sources + PNGs), Android icon layers, Inter font
 ```
 

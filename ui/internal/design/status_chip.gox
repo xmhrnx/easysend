@@ -1,0 +1,23 @@
+package design
+
+import (
+	"easysend/internal/transfer"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// StatusChip is a colored label for a finished transfer.
+func StatusChip(t transfer.Transfer) giode.Element {
+	switch t.Status {
+	case transfer.Done:
+		return <Chip props={Tr("Done"), "theme.success"} />
+	case transfer.Canceled:
+		return <Chip props={Tr("Canceled"), "theme.muted"} />
+	case transfer.Declined:
+		return <Chip props={Tr("Declined"), "theme.warning"} />
+	case transfer.Failed:
+		return <Chip props={Tr("Failed"), "theme.danger"} />
+	case transfer.Waiting, transfer.Active:
+	}
+	return <Chip props={Tr("In progress"), "theme.primary"} />
+}

@@ -1,0 +1,34 @@
+package ui
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/platform"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// syncContent is an offered synced folder: what it is and where it goes.
+func (d *incomingDialog) syncContent() giode.Element {
+	r := d.req
+	where := []giode.Element{
+		<row style={giode.Styles{Gap: 12, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			{design.Tile("folder", 40, "theme.primary")}
+			<stack style={giode.Styles{FlexGrow: 1, Gap: 2}}>
+				<text props={r.SyncFolder} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 15, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />
+				<text props={design.Tr("Kept in {path}", "path", d.u.syncModel.DisplayPath(d.root))} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.muted", MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
+			</stack>
+		</row>,
+	}
+	if platform.IsDesktop {
+		where = append(where, d.change)
+	}
+	return <stack style={giode.Styles{Gap: 14, Width: -1, Align: giode.AlignCenter, Padding: giode.Inset{Top: 4}}}>
+		       {design.Orb("sync", 64)}
+		       <stack style={giode.Styles{Gap: 4, Align: giode.AlignCenter}}>
+			       <text props={r.Sender.Alias} style={giode.Styles{FontFamily: design.FontDisplay, FontWeight: giode.FontWeightBold, FontSize: 21, Color: "theme.text", TextAlign: giode.TextAlignCenter}} />
+			       <text props={design.Tr("wants to sync a folder with you")} style={giode.Styles{FontFamily: design.FontText, FontSize: 13.5, Color: "theme.muted", TextAlign: giode.TextAlignCenter}} />
+		       </stack>
+		       <stack style={giode.Styles{Gap: 12, Width: -1, Padding: giode.UniformInset(12), BorderRadius: 14, BorderWidth: 1, BorderColor: "theme.border"}}>{...where}</stack>
+		       <text props={design.Tr("Changes on either device reach the other while both are on the same network. You can stop anytime on the Sync screen.")} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.muted", TextAlign: giode.TextAlignCenter}} />
+	       </stack>
+}

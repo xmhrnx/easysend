@@ -1,0 +1,54 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *dropZone) Layout(gtx layout.Context) layout.Dimensions {
+	if giode.Compact() {
+		return d.compact().Layout(gtx)
+	}
+	return d.wide().Layout(gtx)
+}
+
+func (d *dropZone) compact() giode.Element {
+	tiles := make([]giode.Element, len(d.actions))
+	for i, a := range d.actions {
+		tiles[i] = a.tile
+	}
+	title := design.Tr("What do you want to send?")
+	if len(d.u.items) > 0 {
+		title = design.Tr("Add more")
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 12}}>
+		       <text props={title} style={design.Heading} />
+		       <row style={giode.Styles{Width: -1, Gap: 5, Wrap: giode.WrapNoWrap}}>{...tiles}</row>
+	       </stack>
+}
+
+func (d *dropZone) wide() giode.Element {
+	_, dragging := d.u.App.FileDrag()
+	buttons := make([]giode.Element, len(d.actions))
+	for i, a := range d.actions {
+		buttons[i] = a.button
+	}
+	title := design.Tr("Drop files to send")
+	if len(d.u.items) > 0 {
+		title = design.Tr("Add more")
+	}
+	if dragging {
+		title = design.Tr("Release to add")
+	}
+	kids := []giode.Element{}
+	if len(d.u.items) == 0 {
+		kids = append(kids, design.Orb("upload", 50), <text props={title} style={design.Heading} />,
+			<text props={design.Tr("Or pick files, a folder, a note or what's on your clipboard")} style={giode.Styles{FontFamily: design.FontText, FontSize: 12.5, Color: "theme.muted", TextAlign: giode.TextAlignCenter}} />)
+	} else {
+		kids = append(kids, <text props={title} style={design.Strong} />)
+	}
+	kids = append(kids, <row style={giode.Styles{Gap: 7, Justify: giode.JustifyCenter, Wrap: giode.WrapWrap, Padding: giode.Inset{Top: 5}}}>{...buttons}</row>)
+	return <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 7, Padding: giode.SymmetricInset(0, 8)}}>{...kids}</stack>
+}

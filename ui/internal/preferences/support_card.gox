@@ -1,0 +1,22 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// supportCard is the Help & support section of Settings.
+func (s *Screen) supportCard() giode.Element {
+	var rows []giode.Element
+	if s.u.CanReport {
+		rows = append(rows, Row(design.Tr("Report a problem"), design.Tr("Something not working? Tell us — no account needed."), s.report))
+	}
+	if s.u.Help.CanDonate() {
+		rows = append(rows, Row(design.Tr("Support EasySend"), s.u.DonateText, s.donate))
+	}
+	// The log a report would attach, for pasting anywhere: addresses,
+	// ports and what the networking did, with link tokens hidden.
+	rows = append(rows, Row(design.Tr("Networking log"), design.Tr("Copy what EasySend's networking did recently, to share when something doesn't connect."), s.copyLog))
+	return <Card props={design.Tr("Help & support"), "heart"}>{...rows}</Card>
+}

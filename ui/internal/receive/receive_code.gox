@@ -1,0 +1,28 @@
+package receive
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (r *Screen) codeCard() giode.Element {
+	form := <row style={giode.Styles{FlexGrow: 1, Gap: 8, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter}}>
+		        <box style={giode.Styles{FlexGrow: 1}}>{r.code}</box>
+		        {r.receive}
+	        </row>
+	label := <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
+		         {design.Icon("globe", 18, "theme.primary")}
+		         <text props={design.Tr("Receive with a code")} style={design.Strong} />
+	         </row>
+	if giode.Compact() {
+		return <stack style={giode.Styles{Gap: 6, Width: -1}}>
+			       {label}
+			       <box style={giode.Styles{Width: -1}}>{form}</box>
+		       </stack>
+	}
+	return <row style={giode.Styles{Width: -1, Gap: 18, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter}}>
+		       {label}
+		       {form}
+	       </row>
+}

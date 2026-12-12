@@ -1,0 +1,14 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// SideBySide lays kids in a row on wide windows and lets them wrap onto
+// several lines on phones.
+func SideBySide(st giode.Styles, kids ...giode.Element) giode.Element {
+	// Wide windows can still be narrow (a phone held sideways, a split
+	// iPad): wrap whenever the kids don't fit rather than overflow.
+	st.Wrap = giode.WrapWrap
+	return <row style={st}>{...kids}</row>
+}

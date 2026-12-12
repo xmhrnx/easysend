@@ -1,0 +1,21 @@
+package preferences
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	prop "github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
+
+// Block is a setting with a wide control (a field, a picker): on
+// its right on wide windows, under it at full width on phones.
+func Block(title, desc string, control giode.Element, width int) giode.Element {
+	if giode.Compact() {
+		return <stack style={giode.Styles{Width: -1, Gap: 10, Padding: giode.SymmetricInset(0, 2)}}>
+			       {settingText(title, desc)}
+			       <box style={giode.Styles{Width: -1}}>{control}</box>
+		       </stack>
+	}
+	return <row style={giode.Styles{Width: -1, Gap: 24, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(0, 2)}}>
+		       {settingText(title, desc)}
+		       <box style={giode.Styles{Width: prop.Width(width)}}>{control}</box>
+	       </row>
+}

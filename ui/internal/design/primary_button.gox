@@ -1,0 +1,22 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// primaryStyles are the call-to-action buttons: an accent outline and
+// accent text on the surface; hover and press tint it with a neutral
+// shade, never the accent.
+var PrimaryStyles = giode.Styles{
+	BorderColor: "theme.primary", Background: "theme.text", Color: "theme.primary", BorderWidth: 1,
+	FontWeight: giode.FontWeightSemiBold, BorderRadius: 9, FontSize: 13, Padding: giode.SymmetricInset(12, 8),
+}
+
+// PrimaryButton creates an outlined accent button.
+func PrimaryButton(label, iconName string, fn func()) *giode.ButtonElement {
+	b := <button props={label} style={PrimaryStyles} />.Variant(giode.VariantOutlined).OnClick(fn)
+	if iconName != "" {
+		b.Icon(Icon(iconName, 17, ""))
+	}
+	return b
+}

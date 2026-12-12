@@ -1,0 +1,17 @@
+package design
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+)
+
+// MessageField preserves scroll position and selection across frames.
+// The height is bounded, the message itself is never shortened.
+func MessageField(key, value string) *input.Input {
+	return giode.Keyed("message", key, func() *input.Input {
+		field := <giode.Input.Text props={""} style={giode.Styles{Width: -1, FontFamily: FontText, FontSize: 13, Background: Surface2, BorderColor: "theme.border", BorderRadius: 9, Color: "theme.text"}} />.Lines(1, 5).ReadOnly(true)
+		field.SetText(value)
+		field.SetCaret(0)
+		return field
+	})
+}

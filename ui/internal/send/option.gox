@@ -1,0 +1,14 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func option(label string, el giode.Element) giode.Element {
+	return <stack style={giode.Styles{Gap: 5}}>
+		       <text props={label} style={design.Overline} />
+		       {el}
+	       </stack>
+}

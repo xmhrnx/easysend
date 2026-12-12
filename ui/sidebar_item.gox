@@ -1,0 +1,34 @@
+package ui
+
+import (
+	"easysend/ui/internal/design"
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *sidebar) item(e navEntry, ps giode.PressState) giode.Element {
+	active := s.u.current == e.screen
+	bg, border, fg, ic := "transparent", "transparent", "theme.muted", "theme.muted"
+	switch {
+	case active:
+		border, fg, ic = design.Ring, "theme.primary", "theme.primary"
+	case ps.Pressed:
+		bg, fg = design.Pressed, "theme.text"
+	case ps.Hovered:
+		bg, fg = design.Hover, "theme.text"
+	}
+	weight := giode.FontWeightMedium
+	if active {
+		weight = giode.FontWeightSemiBold
+	}
+	kids := []giode.Element{
+		design.Icon(e.icon, 20, ic),
+		<text props={design.Tr(e.label)} style={giode.Styles{FontFamily: design.FontText, FontSize: 14.5, FontWeight: weight, Color: fg}} />,
+		design.Spacer(),
+	}
+	if n := s.u.badge(e.screen); n > 0 {
+		kids = append(kids, design.Chip(strconv.Itoa(n), "theme.primary"))
+	}
+	return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Padding: giode.SymmetricInset(14, 11), BorderRadius: 12, Background: bg, BorderWidth: 1, BorderColor: border, Wrap: giode.WrapNoWrap}}>{...kids}</row>
+}

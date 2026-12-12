@@ -1,0 +1,39 @@
+package receive
+
+import (
+	"easysend/ui/internal/design"
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (r *Screen) hero() giode.Element {
+	s := r.u.Engine.Settings.Get()
+	self := r.u.Engine.Self()
+	r.visible.SetChecked(s.Discoverable)
+	label, color := design.Tr("READY TO RECEIVE"), "theme.success"
+	glow := giode.BoxShadow{Blur: 8, Color: "#8CC08A88"}
+	if !s.Discoverable {
+		label, color = design.Tr("Hidden"), "theme.muted"
+		glow = giode.BoxShadow{}
+	}
+	pin := design.Tr("No PIN")
+	if s.RequirePIN {
+		pin = design.Tr("PIN required")
+	}
+	accept := []string{design.Tr("Asks before saving"), design.Tr("Auto-accepts favorites"), design.Tr("Auto-accepts everyone")}[s.AutoAccept]
+	return <stack style={giode.Styles{Width: -1, Gap: 7}}>
+		       <row style={giode.Styles{Width: -1, Gap: 9, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+			       <box style={giode.Styles{Width: 9, Height: 9, BorderRadius: 5, Background: color, BoxShadow: glow}} />
+			       <text props={label} style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 13, Color: color}} />
+			       {design.Spacer()}
+			       {r.visible}
+		       </row>
+		       <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+			       <text props={self.Name} style={design.Heading} />
+			       <text props={self.IP + ":" + strconv.Itoa(self.Port)} style={design.Muted} />
+			       {design.Chip(pin, "theme.muted")}
+			       {design.Chip(accept, "theme.primary")}
+		       </row>
+	       </stack>
+}

@@ -1,0 +1,77 @@
+package send
+
+import (
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/dropdown"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
+)
+
+// linkPanel shares through a link and QR code anyone can open in a
+// browser, without the app.
+type linkPanel struct {
+	u      *Selection
+	expiry *dropdown.Select
+	limit  *dropdown.Select
+	lock   *toggle.Switch
+	pin    *input.Input
+}
+
+var expiryChoices = []struct {
+	label string
+	d     time.Duration
+}{{"expires.1h", time.Hour}, {"expires.24h", 24 * time.Hour}, {"expires.7d", 7 * 24 * time.Hour}, {"expires.never", 0}}
+
+var limitChoices = []struct {
+	label string
+	n     int
+}{{"limit.unlimited", 0}, {"limit.1", 1}, {"limit.5", 5}, {"limit.10", 10}}
+
+func newLinkPanel(u *Selection) *linkPanel {
+	p := &linkPanel{u: u}
+	sel := giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text", Width: 160}
+	var exp, lim []string
+	for _, c := range expiryChoices {
+		exp = append(exp, design.Tr(c.label))
+	}
+	for _, c := range limitChoices {
+		lim = append(lim, design.Tr(c.label))
+	}
+	p.expiry = giode.Input.Select(sel, exp...)
+	p.expiry.SetSelected(1)
+	p.limit = giode.Input.Select(sel, lim...)
+	p.lock = design.NewSwitch("", giode.Styles{})
+	p.pin = giode.Input.Text(design.Tr("PIN"), giode.Styles{Width: 110, Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"}).Keyboard(giode.KeyboardNumeric)
+	return p
+}
+
+func (p *linkPanel) settings() (engine.ShareOptions, bool) {
+	o := engine.ShareOptions{Expires: expiryChoices[p.expiry.Selected()].d, MaxDownloads: limitChoices[p.limit.Selected()].n}
+	if p.lock.Checked() {
+		o.PIN = p.pin.Text()
+		if o.PIN == "" {
+			return o, false
+		}
+	}
+	return o, true
+}
+
+func (p *linkPanel) options() giode.Element {
+	lock := []giode.Element{p.lock}
+	if p.lock.Checked() {
+		lock = append(lock, p.pin)
+	}
+	return <design.Card style={giode.Styles{}}>
+		       <text props={design.Tr("Options")} style={design.Heading} />
+		       <row style={giode.Styles{Gap: 15, Align: giode.AlignEnd, Width: -1, Wrap: giode.WrapWrap}}>
+			       {option(design.Tr("Stops working after"), p.expiry)}
+			       {option(design.Tr("Downloads"), p.limit)}
+			       {option(design.Tr("Ask for a PIN"), <row style={giode.Styles{Height: 40, Align: giode.AlignCenter, Gap: 9}}>{...lock}</row>)}
+		       </row>
+		       {p.u.vpnNote()}
+	       </design.Card>
+}
