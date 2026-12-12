@@ -17,7 +17,7 @@ type Screen struct {
 	method     *methodSelector
 	nearby     *nearbyPanel
 	link       *linkPanel
-	offer      offerState
+	offers     [methodCount]offerState
 	transition sendTransition
 	retry      *giode.ButtonElement
 	lastResult giode.Element
@@ -27,10 +27,12 @@ func New(u *Selection) *Screen {
 	s := &Screen{u: u, drop: newDropZone(u), selection: newSelectionPanel(u),
 		nearby: newNearbyPanel(u), link: newLinkPanel(u)}
 	s.method = newMethodSelector(func(m method) {
+		if m == nearby || s.transition.target == nearby {
+			s.scroll.ScrollTo(0)
+		}
 		s.transition.selectMethod(m, time.Now())
-		s.scroll.ScrollTo(0)
 	})
-	s.retry = design.SoftButton(design.Tr("Try again"), "refresh", func() { s.offer.retry = true })
+	s.retry = design.SoftButton(design.Tr("Try again"), "refresh", func() { s.offers[s.method.selected].retry = true })
 	s.scroll = giode.Scroll(s.content, design.ScrollStyles)
 	return s
 }

@@ -30,11 +30,32 @@ func TestTransitionReversal(t *testing.T) {
 func TestRemoteModeChange(t *testing.T) {
 	now := time.Unix(100, 0)
 	tr := sendTransition{devices: 1}
-	for _, m := range []method{browser, internet, browser} {
+	tr.selectMethod(internet, now)
+	now = now.Add(slideDuration)
+	tr.at(now)
+	for _, m := range []method{browser, internet} {
 		tr.selectMethod(m, now)
+		for step := range 5 {
+			if tr.at(now.Add(time.Duration(step)*slideDuration/4)) || tr.split != 1 || tr.devices != 0 || tr.options != 1 || tr.preview != m {
+				t.Fatalf("mode %d moved at step %d: %+v", m, step, tr)
+			}
+		}
 		now = now.Add(slideDuration)
-		if tr.at(now) || tr.split != 1 || tr.devices != 0 || tr.options != 1 || tr.preview != m {
-			t.Fatalf("mode %d did not settle: %+v", m, tr)
+	}
+}
+
+func TestRemoteModeChangeDuringSlide(t *testing.T) {
+	now := time.Unix(100, 0)
+	tr := sendTransition{devices: 1}
+	tr.selectMethod(browser, now)
+	tr.at(now.Add(slideDuration / 2))
+	uninterrupted := tr
+	tr.selectMethod(internet, now.Add(slideDuration/2))
+	for _, elapsed := range []time.Duration{slideDuration / 2, 3 * slideDuration / 4, slideDuration} {
+		moving := uninterrupted.at(now.Add(elapsed))
+		if tr.at(now.Add(elapsed)) != moving || tr.preview != internet || tr.split != uninterrupted.split ||
+			tr.devices != uninterrupted.devices || tr.options != uninterrupted.options {
+			t.Fatalf("switching tabs changed the slide at %s: %+v", elapsed, tr)
 		}
 	}
 }

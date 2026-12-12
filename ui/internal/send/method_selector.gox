@@ -13,6 +13,7 @@ const (
 	nearby method = iota
 	internet
 	browser
+	methodCount
 )
 
 type methodSelector struct {

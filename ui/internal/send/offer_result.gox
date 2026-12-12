@@ -8,13 +8,15 @@ import (
 )
 
 func (s *Screen) result() giode.Element {
-	o := s.offer
+	o := &s.offers[s.transition.preview]
 	var content giode.Element
 	switch {
 	case len(o.items) == 0 || o.method == nearby:
+		prompt := design.Muted
+		prompt.TextAlign = giode.TextAlignCenter
 		content = <stack style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Padding: giode.UniformInset(14)}}>
 			          {design.Orb("qr", 50)}
-			          <text props={design.Tr("Choose something to send first")} style={design.Muted} />
+			          <text props={design.Tr("Choose something to send first")} style={prompt} />
 		          </stack>
 	case !o.valid:
 		content = <text props={design.Tr("Enter a PIN or turn the lock off")} style={design.Muted} />
@@ -23,7 +25,11 @@ func (s *Screen) result() giode.Element {
 	case o.method == browser:
 		for _, v := range s.u.Engine.Shares() {
 			if v.Token == o.token && !v.Expired() {
-				content = s.u.shareCardFor(v)
+				if o.card == nil {
+					o.card = newShareCard(s.u)
+				}
+				o.card.v = v
+				content = o.card
 				break
 			}
 		}
@@ -44,7 +50,7 @@ func (s *Screen) result() giode.Element {
 			          {s.retry}
 		          </stack>
 	}
-	return <stack style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+	return <stack style={giode.Styles{Width: -1, FlexGrow: 1, Align: giode.AlignCenter, Justify: giode.JustifyCenter,
 		       Padding: giode.UniformInset(10), Background: design.Surface2, BorderRadius: 12}}>
 		       {content}
 	       </stack>

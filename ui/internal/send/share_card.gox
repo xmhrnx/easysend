@@ -19,15 +19,11 @@ type shareCard struct {
 	stop  *giode.ButtonElement
 }
 
-func (u *Selection) shareCardFor(v engine.ShareView) *shareCard {
-	c := giode.Keyed(design.Scope("share"), v.Token, func() *shareCard {
-		c := &shareCard{u: u}
-		c.where = giode.Input.Segmented(design.Tr("Same Wi-Fi"), design.Tr("Anywhere")).Icons(design.Icon("wifi", 15, ""), design.Icon("globe", 15, ""))
-		c.copy = design.SoftButton(design.Tr("Copy link"), "copy", func() { u.Copy(c.url(), design.Tr("Link")) })
-		c.stop = design.DangerButton(design.Tr("Stop sharing"), "x", func() { u.Engine.StopShare(c.v.Token) })
-		return c
-	})
-	c.v = v
+func newShareCard(u *Selection) *shareCard {
+	c := &shareCard{u: u}
+	c.where = giode.Input.Segmented(design.Tr("Same Wi-Fi"), design.Tr("Anywhere")).Icons(design.Icon("wifi", 15, ""), design.Icon("globe", 15, ""))
+	c.copy = design.SoftButton(design.Tr("Copy link"), "copy", func() { u.Copy(c.url(), design.Tr("Link")) })
+	c.stop = design.DangerButton(design.Tr("Stop sharing"), "x", func() { u.Engine.StopShare(c.v.Token) })
 	return c
 }
 

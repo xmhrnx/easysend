@@ -22,6 +22,7 @@ type offerState struct {
 	retry     bool
 	ready     time.Time
 	token, id string
+	card      *shareCard // Preserve Same Wi-Fi / Anywhere while the link is hidden.
 }
 
 func (o *offerState) matches(m method, items []item.Item, options engine.ShareOptions, valid bool) bool {
@@ -32,18 +33,21 @@ func (o *offerState) matches(m method, items []item.Item, options engine.ShareOp
 // Withdraw retires a link or pending code. Active transfers finish independently.
 func (s *Screen) Withdraw() {
 	e := s.u.Engine
-	o := &s.offer
+	for i := range s.offers {
+		s.offers[i].withdraw(e)
+	}
+}
+
+func (o *offerState) withdraw(e *engine.Engine) {
 	if o.token != "" {
 		e.StopShare(o.token)
-		o.token = ""
 	}
 	if o.id != "" {
 		if t, ok := e.Transfers.Get(o.id); ok && t.Status == transfer.Waiting {
 			e.Transfers.Cancel(o.id)
 		}
-		o.id = ""
 	}
-	o.ready = time.Time{}
+	*o = offerState{}
 }
 
 // schedule coalesces consecutive picker events and PIN edits. Invalid
@@ -60,28 +64,40 @@ func schedule(now time.Time, m method, items []item.Item, opts engine.ShareOptio
 	return o
 }
 
+// Keep a published offer for each method, even while Nearby is selected.
+// A changed selection invalidates both. Link options affect only the browser.
 func (s *Screen) reconcile(gtx layout.Context) {
-	m, items := s.method.selected, s.u.items
-	opts, valid := engine.ShareOptions{}, true
-	if m == browser {
-		opts, valid = s.link.settings()
+	selected := s.method.selected
+	for _, m := range [...]method{internet, browser} {
+		o := &s.offers[m]
+		if m != selected && o.method == nearby {
+			continue
+		}
+		opts, valid := engine.ShareOptions{}, true
+		if m == browser {
+			opts, valid = s.link.settings()
+		}
+		if !o.matches(m, s.u.items, opts, valid) {
+			o.withdraw(s.u.Engine)
+			if m == selected {
+				*o = schedule(gtx.Now, m, s.u.items, opts, valid)
+			}
+		}
 	}
-	o := &s.offer
-	now := gtx.Now
-	if !o.matches(m, items, opts, valid) {
-		s.Withdraw()
-		*o = schedule(now, m, items, opts, valid)
+	if selected == nearby {
+		return
 	}
+	o := &s.offers[selected]
 	if o.ready.IsZero() {
 		return
 	}
-	if now.Before(o.ready) {
+	if gtx.Now.Before(o.ready) {
 		kit.RequestFrameAt(gtx, o.ready)
 		return
 	}
 	o.ready = time.Time{}
-	if m == browser {
-		o.token = s.u.Engine.CreateShare(o.items, opts).Token
+	if selected == browser {
+		o.token = s.u.Engine.CreateShare(o.items, o.options).Token
 	} else {
 		o.id = s.u.Engine.SendInternet(o.items)
 		s.u.Watch(o.id, engine.Peer{}, o.items)
