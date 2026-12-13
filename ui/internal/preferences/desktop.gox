@@ -1,0 +1,16 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/preferences/section"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) desktopCard() giode.Element {
+	return <section.Card title={design.Tr("Desktop")} iconName="monitor">
+		       <section.Row title={design.Tr("Start at login")} desc={design.Tr("Open EasySend quietly in the tray when you sign in.")}>{s.login}</section.Row>
+		       <section.Row title={design.Tr("Minimize to tray")} desc={design.Tr("Minimizing hides the window; the tray icon brings it back.")}>{s.minTray}</section.Row>
+		       <section.Row title={design.Tr("Close to tray")} desc={design.Tr("Keep receiving when the window is closed. Quit from the tray menu.")}>{s.closeTray}</section.Row>
+		       <section.Row title={design.Tr("Always start in the tray")} desc={design.Tr("Start hidden even when you open the app yourself.")}>{s.hidden}</section.Row>
+	       </section.Card>
+}

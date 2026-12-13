@@ -1,0 +1,68 @@
+package link
+
+import (
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/button"
+	"easysend/ui/internal/qr"
+	"easysend/ui/internal/send/selection"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Card is a browser link with its QR code.
+type Card struct {
+	u        *selection.Model
+	View     engine.ShareView
+	Anywhere bool
+	copy     *giode.ButtonElement
+	stop     *giode.ButtonElement
+}
+
+func NewCard(u *selection.Model) *Card {
+	c := &Card{u: u}
+	c.copy = <button.Soft iconName="copy" onClick={func() { u.Copy(c.url(), design.Tr("Link")) }}>{design.Tr("Copy link")}</button.Soft>
+	c.stop = <button.Danger iconName="x" onClick={func() { u.Engine.StopShare(c.View.Token) }}>{design.Tr("Stop sharing")}</button.Danger>
+	return c
+}
+
+// url is the link shown: on the local network, or through the relay
+// ("" while that connects).
+func (c *Card) url() string {
+	if c.Anywhere {
+		return c.View.AnywhereURL
+	}
+	return c.View.LANURL
+}
+
+// how says in a sentence how the chosen link works.
+func (c *Card) how() string {
+	if c.Anywhere {
+		return design.Tr("Works from any network. Files go straight from this device to theirs; EasySend's relay only helps the two find each other. Keep EasySend open until they're done. A few networks don't allow direct connections.")
+	}
+	return design.Tr("For people on the same Wi-Fi as you. The fastest way.")
+}
+
+func (c *Card) Layout(gtx layout.Context) layout.Dimensions {
+	url := c.url()
+	var kids []giode.Element
+	if url != "" {
+		kids = append(kids, <qr.View app={c.u.App} text={url} size={150} />,
+			<text style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.text", TextAlign: giode.TextAlignCenter}}>{url}</text>.Selectable("url-"+c.View.Token))
+	} else {
+		kids = append(kids, <qr.Loading />, <text style={design.Small}>{design.Tr("Getting the link ready…")}</text>)
+	}
+	actions := []giode.Element{c.stop}
+	if url != "" {
+		actions = append([]giode.Element{c.copy}, actions...)
+	}
+	kids = append(kids, <row style={giode.Styles{Gap: 6, Wrap: giode.WrapWrap, Justify: giode.JustifyCenter}}>{...actions}</row>,
+		<text style={design.Small}>{c.details()}</text>)
+	if c.Anywhere {
+		kids = append(kids, <text style={design.Small}>{c.how()}</text>)
+	} else if len(c.View.OtherURLs) > 0 {
+		kids = append(kids, <design.LinkHelp urls={c.View.OtherURLs} key={"url-alt-" + c.View.Token} />)
+	}
+	return <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 7}}>{...kids}</stack>.Layout(gtx)
+}

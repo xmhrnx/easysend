@@ -12,6 +12,6 @@ func Tile(iconName string, size int, fg string) giode.Element {
 		       BorderWidth: 1, BorderColor: Line(fg),
 		       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
 	       }}>
-		       {Icon(iconName, size/2, fg)}
+		       <Icon name={iconName} size={size / 2} color={fg} />
 	       </box>
 }

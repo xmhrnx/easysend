@@ -1,0 +1,61 @@
+package sidebar
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/navigation"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Sidebar is the navigation column on wide windows.
+type Sidebar struct {
+	u     *navigation.Model
+	items []*giode.PressableElement
+	self  *giode.PressableElement
+}
+
+func New(u *navigation.Model) *Sidebar {
+	s := &Sidebar{u: u}
+	for _, e := range navigation.Entries {
+		p := <giode.Pressable content={func(ps giode.PressState) giode.Element { return <s.item e={e} ps={ps} /> }} />.
+			Label(design.Tr(e.Label)).
+			OnClick(func(giode.ClickEvent) { u.Go(e.Screen) })
+		s.items = append(s.items, p)
+	}
+	s.self = <giode.Pressable content={func(ps giode.PressState) giode.Element { return <s.deviceCard ps={ps} /> }} />.
+		Label(design.Tr("This device")).
+		OnClick(func(giode.ClickEvent) { u.Go(navigation.Receive) })
+	return s
+}
+
+func (s *Sidebar) Layout(gtx layout.Context) layout.Dimensions {
+	navs := make([]giode.Element, len(s.items))
+	for i, p := range s.items {
+		navs[i] = p
+	}
+	brand := <row style={giode.Styles{Gap: 12, Align: giode.AlignCenter, Padding: giode.Inset{Left: 6, Bottom: 22, Top: 6}}}>
+		         <logo u={s.u} size={38} />
+		         <stack style={giode.Styles{Gap: 0}}>
+			         <text style={giode.Styles{FontFamily: design.FontDisplay, FontWeight: giode.FontWeightBold, FontSize: 19, Color: "theme.text"}}>EasySend</text>
+			         <text style={design.Small}>{design.Tr("Share anything, anywhere")}</text>
+		         </stack>
+	         </row>
+	kids := append(append([]giode.Element{brand}, navs...), <design.Spacer />)
+	// On short windows (a phone held sideways) the device card would be
+	// cut off; the Receive Screen shows the same.
+	if gtx.Metric.PxToDp(gtx.Constraints.Max.Y) >= sidebarCardMinHeight {
+		kids = append(kids, s.self)
+	}
+	safe := giode.SafeArea()
+	return <stack style={giode.Styles{
+		       Width: design.Width(252 + safe.Left), Height: -1, Gap: 4, Background: "theme.surface",
+		       Padding: giode.Inset{Top: 16 + s.u.TopInset(), Bottom: 16 + safe.Bottom, Left: 16 + safe.Left, Right: 16},
+	       }}>
+		       {...kids}
+	       </stack>.Layout(gtx)
+}
+
+// sidebarCardMinHeight is the window height, in dp, from which the
+// Sidebar has room for the device card.
+const sidebarCardMinHeight = 520

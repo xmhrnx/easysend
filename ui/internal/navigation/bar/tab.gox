@@ -1,0 +1,25 @@
+package bar
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/navigation"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (b *Bar) tab(e navigation.Entry) giode.Element {
+	active := b.u.Current == e.Screen
+	fg := "theme.muted"
+	pill := "transparent"
+	if active {
+		fg, pill = "theme.primary", design.Ring
+	}
+	ic := <design.Icon name={e.Icon} size={21} color={fg} />
+	if n := b.u.Badge(e.Screen); n > 0 {
+		ic = <giode.Badge text="" />.On(ic)
+	}
+	return <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 4, Padding: giode.SymmetricInset(0, 8)}}>
+		       <box style={giode.Styles{BorderWidth: 1, BorderColor: pill, BorderRadius: 99, Padding: giode.SymmetricInset(18, 4)}}>{ic}</box>
+		       <text style={giode.Styles{FontFamily: design.FontText, FontSize: 11.5, FontWeight: giode.FontWeightMedium, Color: fg}}>{design.Tr(e.Label)}</text>
+	       </stack>
+}

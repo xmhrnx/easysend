@@ -1,0 +1,144 @@
+package preferences
+
+import (
+	"context"
+	"easysend/internal/settings"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/button"
+	"easysend/ui/internal/preferences/language"
+	"easysend/ui/internal/preferences/section"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/notification"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+	"github.com/xmhrnx/giode/v2/ui/components/segmented"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
+)
+
+// Screen edits the application preferences.
+type Screen struct {
+	dialog *language.Dialog
+	u      *Actions
+	scroll *scroll.Scroll
+
+	report, donate *giode.ButtonElement
+	copyLog        *giode.ButtonElement
+	privacy        *giode.ButtonElement
+
+	name     *input.Input
+	language *giode.ButtonElement
+	theme    *segmented.Control
+	accent   *accentPicker
+
+	folder     *giode.ButtonElement
+	openFolder *giode.ButtonElement
+	accept     *segmented.Control
+	requirePIN *toggle.Switch
+	pin        *input.Input
+	notify     *toggle.Switch
+	clearSent  *toggle.Switch
+	background *toggle.Switch
+
+	login, minTray, closeTray, hidden *toggle.Switch
+
+	discoverable, upnp *toggle.Switch
+	publicURL          *input.Input
+	rendezvous, relay  *input.Input
+}
+
+func New(u *Actions) *Screen {
+	s := &Screen{u: u, dialog: <language.New u={u.Context} setLanguage={u.SetLanguage} />, accent: <newAccentPicker u={u} />}
+	cur := u.Engine.Settings.Get()
+	update := u.UpdateSettings
+	s.name = <section.Field placeholder={design.Tr("Device name")} value={cur.DeviceName} save={func(v string) {
+		         if v != "" && v != u.Engine.Settings.Get().DeviceName {
+			         update(func(st *settings.Settings) { st.DeviceName = v })
+			         u.Toast(giode.ToastSuccess, design.Tr("Name updated"))
+		         }
+	         }} />
+	s.language = <button.Soft iconName="globe" onClick={func() { s.dialog.Open() }}>{language.Name(cur.Language)}</button.Soft>
+	s.theme = <segmented>
+		          <option>{design.Tr("System")}</option>
+		          <option>{design.Tr("Dark")}</option>
+		          <option>{design.Tr("Light")}</option>
+	          </segmented>.OnChange(func(i int) {
+		update(func(st *settings.Settings) { st.Theme = settings.Theme(i) })
+		u.ApplyTheme()
+	})
+	s.theme.SetSelected(int(cur.Theme))
+	s.theme.Styles(giode.Styles{Width: -1})
+
+	s.folder = <button.Soft iconName="folder" onClick={s.pickFolder}>{design.Tr("Change…")}</button.Soft>
+	s.openFolder = <button.Soft iconName="external" onClick={u.openReceivedFolder}>{design.Tr("Open")}</button.Soft>
+	s.accept = <segmented>
+		           <option>{design.Tr("Ask")}</option>
+		           <option>{design.Tr("Favorites")}</option>
+		           <option>{design.Tr("Everyone")}</option>
+	           </segmented>.OnChange(func(i int) {
+		update(func(st *settings.Settings) { st.AutoAccept = settings.AutoAccept(i) })
+	})
+	s.accept.SetSelected(int(cur.AutoAccept))
+	s.accept.Styles(giode.Styles{Width: -1})
+	s.pin = <section.Field placeholder={design.Tr("PIN")} value={cur.PIN} save={func(v string) { update(func(st *settings.Settings) { st.PIN = v }) }} />
+	s.pin.Keyboard(giode.KeyboardNumeric)
+	s.requirePIN = <section.ToggleField on={cur.RequirePIN} onChange={func(on bool) { update(func(st *settings.Settings) { st.RequirePIN = on }) }} />
+	s.notify = <section.ToggleField on={cur.Notifications} onChange={func(on bool) {
+		           update(func(st *settings.Settings) { st.Notifications = on })
+		           if on {
+			           go s.allowNotifications()
+		           }
+	           }} />
+	s.clearSent = <section.ToggleField on={!cur.KeepAfterSend} onChange={func(on bool) { update(func(st *settings.Settings) { st.KeepAfterSend = !on }) }} />
+	s.background = <section.ToggleField on={!cur.NoBackground} onChange={func(on bool) { update(func(st *settings.Settings) { st.NoBackground = !on }) }} />
+
+	s.login = <section.ToggleField on={u.App.LaunchAtLogin()} onChange={func(on bool) {
+		          if err := u.App.SetLaunchAtLogin(on); err != nil {
+			          u.Toast(giode.ToastError, design.Tr("Couldn't change start at login: {error}", "error", err.Error()))
+			          s.login.SetChecked(u.App.LaunchAtLogin())
+		          }
+	          }} />
+	s.minTray = <section.ToggleField on={cur.MinimizeToTray} onChange={func(on bool) {
+		            update(func(st *settings.Settings) { st.MinimizeToTray = on })
+		            u.App.SetMinimizeToTray(on)
+	            }} />
+	s.closeTray = <section.ToggleField on={cur.CloseToTray} onChange={func(on bool) {
+		              update(func(st *settings.Settings) { st.CloseToTray = on })
+		              u.App.SetCloseToTray(on)
+	              }} />
+	s.hidden = <section.ToggleField on={cur.StartHidden} onChange={func(on bool) { update(func(st *settings.Settings) { st.StartHidden = on }) }} />
+
+	s.discoverable = <section.ToggleField on={cur.Discoverable} onChange={func(on bool) { update(func(st *settings.Settings) { st.Discoverable = on }) }} />
+	s.upnp = <section.ToggleField on={cur.UPnP} onChange={func(on bool) { update(func(st *settings.Settings) { st.UPnP = on }) }} />
+	s.publicURL = <section.Field placeholder="https://files.example.com" value={cur.PublicURL} save={func(v string) { update(func(st *settings.Settings) { st.PublicURL = v }) }} />
+	s.rendezvous = <section.Field placeholder={design.Tr("Default ({host})", "host", "relay.magic-wormhole.io")} value={cur.RendezvousURL} save={func(v string) { update(func(st *settings.Settings) { st.RendezvousURL = v }) }} />
+	s.relay = <section.Field placeholder={design.Tr("Default ({host})", "host", "transit.magic-wormhole.io")} value={cur.TransitRelay} save={func(v string) { update(func(st *settings.Settings) { st.TransitRelay = v }) }} />
+
+	s.report = <button.Soft iconName="report" onClick={u.Help.Report}>{design.Tr("Report…")}</button.Soft>
+	s.donate = <button.Primary iconName="heart" onClick={u.Help.Donate}>{design.Tr("Donate")}</button.Primary>
+	s.copyLog = <button.Soft iconName="copy" onClick={func() {
+		            u.App.SetClipboard(u.NetworkLog())
+		            u.Toast(giode.ToastSuccess, design.Tr("Networking log copied"))
+	            }}>
+		            {design.Tr("Copy")}
+	            </button.Soft>
+	s.privacy = <button.Soft iconName="shield" onClick={u.OpenPrivacyPolicy}>{design.Tr("Privacy policy")}</button.Soft>
+	s.scroll = <giode.Scroll content={s.content} style={design.ScrollStyles} />
+	return s
+}
+
+func (s *Screen) Layout(gtx layout.Context) layout.Dimensions { return s.scroll.Layout(gtx) }
+
+// allowNotifications asks for the system's permission when notifications
+// are turned on, and says how to allow them when the user said no before.
+func (s *Screen) allowNotifications() {
+	ok, err := notification.RequestPermission(context.Background(), s.u.App)
+	if err == nil && !ok {
+		s.u.App.Post(func() {
+			s.u.Toast(giode.ToastInfo, design.Tr("Notifications are off for EasySend in the system settings"))
+		})
+	}
+}
+
+func (s *Screen) LanguageDialog() giode.Element { return s.dialog }

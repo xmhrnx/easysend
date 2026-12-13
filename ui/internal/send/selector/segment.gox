@@ -1,0 +1,29 @@
+package selector
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func segment(label, icon string, active, hovered bool) giode.Element {
+	bg, fg := "transparent", "theme.muted"
+	if active {
+		bg, fg = "theme.surface", "theme.text"
+	} else if hovered {
+		bg, fg = design.Hover, "theme.text"
+	}
+	var parts []giode.Element
+	if icon != "" {
+		parts = append(parts, <design.Icon name={icon} size={15} color={fg} />)
+	}
+	parts = append(parts, <text style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 12, Color: fg, TextAlign: giode.TextAlignCenter}}>{label}</text>)
+	st := giode.Styles{Width: -1, MinHeight: 34, Background: bg, BorderRadius: 16,
+		Justify: giode.JustifyCenter, Align: giode.AlignCenter, Gap: 5, Padding: giode.SymmetricInset(6, 7), Wrap: giode.WrapNoWrap}
+	if icon == "" {
+		// Reserve two lines for both audience labels, even when only one wraps.
+		st.MinHeight = 42
+	}
+	return <row style={st}>
+		       {...parts}
+	       </row>
+}

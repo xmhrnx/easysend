@@ -1,0 +1,58 @@
+package folder
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/button"
+	"easysend/ui/internal/design/modal"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// confirmDialog asks before doing something that can't be undone.
+type confirmDialog struct {
+	isOpen      bool
+	title, body string
+	sheet       *sheet.Sheet
+	yes, no     *giode.ButtonElement
+	then        func()
+}
+
+func newConfirmDialog() *confirmDialog {
+	d := &confirmDialog{}
+	d.yes = <modal.Wide st={giode.Styles{BorderColor: "theme.danger", Color: "theme.danger", BorderRadius: 12, FontSize: 14}}>
+		        <button.Danger iconName="" onClick={func() {
+			        d.isOpen = false
+			        if d.then != nil {
+				        d.then()
+			        }
+		        }}>
+			        {""}
+		        </button.Danger>
+	        </modal.Wide>
+	d.no = <modal.Secondary onClick={func() { d.isOpen = false }}>{design.Tr("Cancel")}</modal.Secondary>
+	d.sheet = <modal.New open={&d.isOpen} title="" body={d.content} footer={func() giode.Element {
+		          return <modal.Actions>
+			                 {d.no}
+			                 {d.yes}
+		                 </modal.Actions>
+	          }} />
+	return d
+}
+
+// ask shows the question; then runs when the user confirms with action.
+func (d *confirmDialog) ask(title, body, action string, then func()) {
+	d.title, d.body, d.then = title, body, then
+	d.yes.Label(action)
+	d.isOpen = true
+}
+
+func (d *confirmDialog) content() giode.Element {
+	return <stack style={giode.Styles{Gap: 8, Width: -1}}>
+		       <text style={giode.Styles{FontFamily: design.FontDisplay, FontWeight: giode.FontWeightBold, FontSize: 20, Color: "theme.text"}}>{d.title}</text>
+		       <text style={design.Muted}>{d.body}</text>
+	       </stack>
+}
+
+func (d *confirmDialog) Layout(gtx layout.Context) layout.Dimensions { return d.sheet.Layout(gtx) }

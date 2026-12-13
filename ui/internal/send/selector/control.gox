@@ -1,0 +1,30 @@
+// Package selector provides the two-way choice above a send result.
+package selector
+
+import (
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+type Control struct {
+	Second bool
+	tabs   [2]*giode.PressableElement
+}
+
+func New(first, second string, icons [2]string) *Control {
+	c := &Control{}
+	for i, label := range [2]string{first, second} {
+		c.tabs[i] = <giode.Pressable content={func(ps giode.PressState) giode.Element {
+			            return <segment label={label} icon={icons[i]} active={c.Second == (i == 1)} hovered={ps.Hovered} />
+		            }} style={giode.Styles{FlexGrow: 1, Width: 0}} label={label} onClick={func(giode.ClickEvent) { c.Second = i == 1 }} />
+	}
+	return c
+}
+
+func (c *Control) Layout(gtx layout.Context) layout.Dimensions {
+	return <row style={giode.Styles{Width: -1, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter,
+		       Padding: giode.UniformInset(3), Background: "theme.background", BorderRadius: 18}}>
+		       {c.tabs[0]}
+		       {c.tabs[1]}
+	       </row>.Layout(gtx)
+}

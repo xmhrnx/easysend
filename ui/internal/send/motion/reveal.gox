@@ -1,0 +1,28 @@
+package motion
+
+import (
+	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/clip"
+	"gioui.org/op/paint"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func Reveal(amount float32, child giode.Element) giode.Element {
+	return <giode.RawFunc props={func(gtx layout.Context) layout.Dimensions {
+		       if amount >= 1 {
+			       return child.Layout(gtx)
+		       }
+		       if amount <= 0 {
+			       return layout.Dimensions{}
+		       }
+		       record := op.Record(gtx.Ops)
+		       dims := child.Layout(gtx.Disabled())
+		       call := record.Stop()
+		       dims.Size.Y = int(float32(dims.Size.Y) * amount)
+		       defer clip.Rect{Max: dims.Size}.Push(gtx.Ops).Pop()
+		       defer paint.PushOpacity(gtx.Ops, amount).Pop()
+		       call.Add(gtx.Ops)
+		       return dims
+	       }} />
+}

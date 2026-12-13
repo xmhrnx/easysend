@@ -12,6 +12,6 @@ func Orb(iconName string, size int) giode.Element {
 		       Background: Surface2, BorderWidth: 1, BorderColor: Ring,
 		       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
 	       }}>
-		       {Icon(iconName, size*9/20, "theme.primary")}
+		       <Icon name={iconName} size={size * 9 / 20} color="theme.primary" />
 	       </box>
 }

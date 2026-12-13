@@ -1,0 +1,138 @@
+package incoming
+
+import (
+	"context"
+	"easysend/internal/engine"
+	"easysend/internal/item"
+	"easysend/internal/settings"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/button"
+	"easysend/ui/internal/design/modal"
+	"easysend/ui/internal/syncview/folder"
+	"errors"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
+	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// Dialog asks whether to accept a nearby transfer.
+type Dialog struct {
+	u       *folder.Model
+	open    bool
+	req     engine.Request
+	sheet   *sheet.Sheet
+	accept  *giode.ButtonElement
+	decline *giode.ButtonElement
+	trust   *checkbox.Checkbox
+	// change picks where an offered synced folder goes (desktops), and
+	// root is that choice.
+	change *giode.ButtonElement
+	root   string
+}
+
+const requestFilesShown = 4
+
+func New(u *folder.Model) *Dialog {
+	d := &Dialog{u: u}
+	d.accept = <modal.Primary iconName="check" onClick={func() { d.answer(true) }}>{design.Tr("Accept")}</modal.Primary>
+	d.decline = <modal.Secondary onClick={func() { d.answer(false) }}>{design.Tr("Decline")}</modal.Secondary>
+	d.change = <button.Soft iconName="folder" onClick={d.pickRoot}>{design.Tr("Change…")}</button.Soft>
+	d.trust = <giode.Input.Checkbox label={design.Tr("Always accept from this device")} style={giode.Styles{Color: "theme.text", Background: "theme.primary", BorderColor: "theme.border"}} />.Outlined(true)
+	d.sheet = <modal.New open={&d.open} title="" body={d.content} footer={func() giode.Element {
+		          return <modal.Actions>
+			                 {d.decline}
+			                 {d.accept}
+		                 </modal.Actions>
+	          }} />.Dismissible(false)
+	return d
+}
+
+func (d *Dialog) answer(ok bool) {
+	if d.req.SyncFolder != "" {
+		d.u.Engine.AnswerSync(d.req.ID, ok, d.root)
+		d.open = false
+		if ok {
+			d.u.Toast(giode.ToastSuccess, design.Tr("Syncing “{folder}” with {name}", "folder", d.req.SyncFolder, "name", d.req.Sender.Alias))
+		}
+		return
+	}
+	if ok && d.trust.Checked() {
+		d.u.Engine.SetFavorite(d.req.Sender, true)
+		if d.u.Engine.Settings.Get().AutoAccept == settings.AcceptAsk {
+			d.u.UpdateSettings(func(s *settings.Settings) { s.AutoAccept = settings.AcceptFavorites })
+		}
+	}
+	d.u.Engine.Answer(d.req.ID, ok)
+	d.trust.SetChecked(false)
+	d.open = false
+	if ok {
+		d.u.Toast(giode.ToastSuccess, design.Tr("Receiving from {name}", "name", d.req.Sender.Alias))
+	}
+}
+
+// pickRoot chooses where to keep an offered synced folder.
+func (d *Dialog) pickRoot() {
+	id := d.req.ID
+	title := design.Tr("Where should “{folder}” be kept?", "folder", d.req.SyncFolder)
+	go func() {
+		dir, err := files.PickFolder(context.Background(), d.u.App, files.FolderOptions{Title: title})
+		if errors.Is(err, giode.ErrCanceled) {
+			return
+		}
+		d.u.App.Post(func() {
+			if err != nil {
+				d.u.Toast(giode.ToastError, design.Tr("Couldn't choose the folder: {error}", "error", err.Error()))
+				return
+			}
+			if d.req.ID == id {
+				d.root = dir
+			}
+		})
+	}()
+}
+
+func (d *Dialog) content() giode.Element {
+	r := d.req
+	if r.SyncFolder != "" {
+		return <d.syncContent />
+	}
+	files := []giode.Element{}
+	for i, f := range r.Files {
+		if i == requestFilesShown {
+			files = append(files, <text style={design.Small}>{design.Count("more_files", len(r.Files)-requestFilesShown)}</text>)
+			break
+		}
+		files = append(files, <d.fileRow f={f.FileName} size={f.Size} />)
+	}
+	what := design.Tr("wants to send you {files} · {size}", "files", design.Count("files", len(r.Files)), "size", item.HumanSize(r.Total))
+	if r.Text != "" {
+		// A message: show what it says, as files show their names.
+		what = design.Tr("wants to send you a message")
+		files = []giode.Element{<design.MessageField key={"request-" + r.ID}>{r.Text}</design.MessageField>}
+	}
+	return <stack style={giode.Styles{Gap: 14, Width: -1, Align: giode.AlignCenter, Padding: giode.Inset{Top: 4}}}>
+		       <design.Orb iconName={design.DeviceIcon(r.Sender.DeviceType)} size={64} />
+		       <stack style={giode.Styles{Gap: 4, Align: giode.AlignCenter}}>
+			       <text style={giode.Styles{FontFamily: design.FontDisplay, FontWeight: giode.FontWeightBold, FontSize: 21, Color: "theme.text", TextAlign: giode.TextAlignCenter}}>{r.Sender.Alias}</text>
+			       <text style={giode.Styles{FontFamily: design.FontText, FontSize: 13.5, Color: "theme.muted", TextAlign: giode.TextAlignCenter}}>{what}</text>
+		       </stack>
+		       <stack style={giode.Styles{Gap: 10, Width: -1, Padding: giode.UniformInset(12), BorderRadius: 14, BorderWidth: 1, BorderColor: "theme.border"}}>{...files}</stack>
+		       <box style={giode.Styles{Width: -1}}>{d.trust}</box>
+	       </stack>
+}
+
+func (d *Dialog) Layout(gtx layout.Context) layout.Dimensions {
+	reqs := d.u.Engine.Requests()
+	switch {
+	case len(reqs) == 0:
+		d.open = false
+	case !d.open || d.req.ID != reqs[0].ID:
+		d.req = reqs[0]
+		d.root = d.req.SyncRoot
+		d.open = true
+	}
+	return d.sheet.Layout(gtx)
+}

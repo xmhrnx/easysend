@@ -4,6 +4,7 @@ import (
 	"easysend/assets"
 	"easysend/internal/settings"
 	"easysend/ui/internal/design"
+	"easysend/ui/internal/navigation"
 	"runtime"
 
 	"github.com/xmhrnx/giode/v2"
@@ -29,7 +30,7 @@ func (u *UI) refreshTrayMenu() {
 		return
 	}
 	s := u.eng.Settings.Get()
-	show := func(sc screen) func() {
+	show := func(sc navigation.Screen) func() {
 		return func() {
 			u.Go(sc)
 			u.app.ShowWindow()
@@ -39,15 +40,15 @@ func (u *UI) refreshTrayMenu() {
 		giode.TrayAction(design.Tr("Open EasySend"), u.app.ShowWindow),
 		giode.TraySeparator(),
 		giode.TrayAction(design.Tr("Send files…"), func() {
-			show(screenSend)()
+			show(navigation.Send)()
 			u.selection.PickFiles()
 		}),
 		giode.TrayAction(design.Tr("Send clipboard text"), func() {
-			show(screenSend)()
+			show(navigation.Send)()
 			u.selection.PasteText()
 		}),
-		giode.TrayAction(design.Tr("Receive…"), show(screenReceive)),
-		giode.TrayAction(design.Tr("Activity"), show(screenActivity)),
+		giode.TrayAction(design.Tr("Receive…"), show(navigation.Receive)),
+		giode.TrayAction(design.Tr("Activity"), show(navigation.Activity)),
 		giode.TraySeparator(),
 		giode.TrayCheckbox(design.Tr("Visible to nearby devices"), s.Discoverable, func() {
 			u.updateSettings(func(st *settings.Settings) { st.Discoverable = !st.Discoverable })
@@ -69,7 +70,7 @@ func supportItems(u *UI) []giode.TrayItem {
 	var items []giode.TrayItem
 	open := func(fn func()) func() {
 		return func() {
-			u.Go(screenSettings)
+			u.Go(navigation.Settings)
 			u.app.ShowWindow()
 			fn()
 		}

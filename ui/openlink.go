@@ -2,6 +2,7 @@ package ui
 
 import (
 	"easysend/ui/internal/design"
+	"easysend/ui/internal/navigation"
 	"net/url"
 	"strings"
 
@@ -22,7 +23,7 @@ func (u *UI) OpenLink(link *url.URL) {
 		return
 	}
 	u.eng.ReceiveInternet(code)
-	u.current = screenActivity
+	u.nav.Current = navigation.Activity
 	u.app.ShowWindow()
 	u.toast(giode.ToastInfo, design.Tr("Receiving with code {code}…", "code", code))
 }

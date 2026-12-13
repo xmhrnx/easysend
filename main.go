@@ -10,6 +10,7 @@ import (
 	"easysend/internal/settings"
 	"easysend/locales"
 	"easysend/ui"
+	"easysend/ui/fonts"
 	"easysend/ui/platform"
 	"image"
 	"log"
@@ -28,7 +29,7 @@ func main() {
 	if err := crash.Init(crash.Options{Version: giode.AppVersion}); err != nil {
 		log.Printf("crash reports: %v", err)
 	}
-	if err := ui.LoadFonts(); err != nil {
+	if err := fonts.Load(); err != nil {
 		log.Fatal(err)
 	}
 	if err := ui.LoadIcons(); err != nil {

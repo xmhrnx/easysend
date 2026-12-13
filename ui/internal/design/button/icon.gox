@@ -1,0 +1,13 @@
+package button
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// Icon is a round ghost icon button.
+func Icon(name, label string, onClick func()) *iconbutton.Button {
+	return <giode.IconButton icon={<design.Icon name={name} size={18} color="theme.muted" />} style={giode.Styles{Color: "theme.text", BorderRadius: 10}} />.
+		Variant(giode.IconButtonGhost).Label(label).OnClick(onClick)
+}

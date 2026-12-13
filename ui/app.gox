@@ -1,0 +1,175 @@
+// Package ui is EasySend's interface, built with Giode.
+package ui
+
+import (
+	"bytes"
+	"easysend/assets"
+	"easysend/internal/engine"
+	"easysend/internal/item"
+	"easysend/internal/settings"
+	"easysend/internal/transfer"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/history"
+	"easysend/ui/internal/incoming"
+	"easysend/ui/internal/navigation"
+	"easysend/ui/internal/navigation/bar"
+	"easysend/ui/internal/navigation/sidebar"
+	"easysend/ui/internal/preferences"
+	"easysend/ui/internal/preferences/language"
+	"easysend/ui/internal/receive"
+	"easysend/ui/internal/send"
+	"easysend/ui/internal/send/dialog"
+	"easysend/ui/internal/send/selection"
+	"easysend/ui/internal/syncview"
+	"easysend/ui/internal/syncview/folder"
+	"easysend/ui/internal/view"
+	"easysend/ui/platform"
+	"image"
+
+	_ "image/png"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/services/support"
+)
+
+// UI is the root of the interface and the state it owns.
+type UI struct {
+	app *giode.App
+	eng *engine.Engine
+	nav navigation.Model
+
+	context   *view.Context
+	selection *selection.Model
+	syncModel *folder.Model
+	frame     *windowFrame // the macOS title bar strip; nil elsewhere
+	sidebar   *sidebar.Sidebar
+	bottomNav *bar.Bar
+	send      *send.Screen
+	receive   *receive.Screen
+	sync      *syncview.Screen
+	activity  *history.Screen
+	settings  *preferences.Screen
+
+	incoming *incoming.Dialog
+	pin      *dialog.PIN
+	compose  *dialog.Compose
+	address  *dialog.Address
+
+	toasts *giode.ToasterElement
+	help   *support.Support // report form, donations
+}
+
+// New builds the interface for a running engine.
+func New(app *giode.App, eng *engine.Engine) *UI {
+	u := &UI{app: app, eng: eng}
+	if img, _, err := image.Decode(bytes.NewReader(assets.Logo)); err == nil {
+		u.nav.Logo = img
+	}
+	u.nav.Engine, u.nav.TopInset = eng, u.topInset
+	u.toasts = <giode.Toaster />.Placement(giode.ToastTopCenter).Max(3)
+	u.context = &view.Context{App: u.app, Engine: u.eng, Toast: u.toast, Copy: u.copy, UpdateSettings: u.updateSettings}
+	u.selection = &selection.Model{Context: u.context,
+		Show:    func() { u.Go(navigation.Send) },
+		Compose: func() { u.compose.Open() },
+		Address: func() { u.address.Open() },
+		Watch:   func(id string, p engine.Peer, items []item.Item) { u.pin.Watch(id, p, items) }}
+	u.syncModel = &folder.Model{Context: u.context,
+		Show: func() { u.Go(navigation.Sync) }}
+
+	u.build()
+	u.ApplyTheme()
+	return u
+}
+
+// build creates the screens and dialogs. Their labels are fixed when
+// they are created, so changing the language builds them again.
+func (u *UI) build() {
+	u.help = <newSupport u={u} />
+	if platform.IsDesktop {
+		u.frame = <newWindowFrame u={u} />
+	}
+	u.sidebar = <sidebar.New u={&u.nav} />
+	u.bottomNav = <bar.New u={&u.nav} />
+	if u.send != nil {
+		u.send.Withdraw()
+	}
+	actions := &history.Actions{Context: u.context, Reopen: func(t transfer.Transfer) { u.pin.Reopen(t) }}
+	u.send = <send.New u={u.selection} />
+	u.receive = <receive.New u={actions} />
+	u.sync = <syncview.New u={u.syncModel} />
+	u.activity = <history.New u={actions} />
+	u.settings = <preferences.New u={&preferences.Actions{
+		             Context: u.context, Help: u.help, ApplyTheme: u.ApplyTheme, SetLanguage: u.SetLanguage,
+		             OpenPrivacyPolicy: u.openPrivacyPolicy, NetworkLog: u.networkLog, CanReport: canReport(), DonateText: donateText(),
+	             }} />
+	u.incoming = <incoming.New u={u.syncModel} />
+	u.pin = <dialog.NewPIN u={u.selection} />
+	u.compose = <dialog.NewCompose u={u.selection} />
+	u.address = <dialog.NewAddress u={u.selection} />
+}
+
+// SetLanguage switches the interface to a language code ("" for the
+// system's) and builds the labels again.
+func (u *UI) SetLanguage(code string) {
+	language.Apply(code)
+	giode.AfterLayout(func() {
+		u.build()
+		u.refreshTrayMenu()
+	})
+}
+
+// ApplyTheme applies the theme settings.
+func (u *UI) ApplyTheme() {
+	dark, err := giode.SystemDarkMode()
+	if err != nil {
+		dark = true
+	}
+	preferences.ApplyTheme(u.eng.Settings.Get(), dark)
+}
+
+func (u *UI) page() giode.Element {
+	switch u.nav.Current {
+	case navigation.Receive:
+		return u.receive
+	case navigation.Sync:
+		return u.sync
+	case navigation.Activity:
+		return u.activity
+	case navigation.Settings:
+		return u.settings
+	case navigation.Send:
+	}
+	return u.send // navigation.Send, and the fallback
+}
+
+// Go switches to a screen.
+func (u *UI) Go(s navigation.Screen) { u.nav.Current = s }
+
+// updateSettings changes the settings, telling the user if they couldn't
+// be saved (the change still applies until EasySend quits).
+func (u *UI) updateSettings(fn func(*settings.Settings)) {
+	if err := u.eng.UpdateSettings(fn); err != nil {
+		u.toast(giode.ToastError, design.Tr("Couldn't save settings: {error}", "error", err.Error()))
+	}
+}
+
+// toast shows a short message.
+func (u *UI) toast(kind giode.ToastKind, msg string) { u.toasts.Show(kind, msg) }
+
+// topInset is how far content starts below the window's top edge: clear
+// of the status bar on phones and of the traffic lights on macOS.
+func (u *UI) topInset() int { return giode.SafeArea().Top + u.frameHeight() }
+
+// frameHeight is the macOS title bar strip's height, 0 elsewhere.
+func (u *UI) frameHeight() int {
+	if u.frame == nil {
+		return 0
+	}
+	return titleBarHeight
+}
+
+// AddPaths queues dropped files or paths supplied at launch.
+func (u *UI) AddPaths(paths []string) { u.selection.AddPaths(paths) }
+
+// ReceiveShare handles items from the system share sheet.
+func (u *UI) ReceiveShare(s giode.SharedContent) { u.selection.ReceiveShare(s) }

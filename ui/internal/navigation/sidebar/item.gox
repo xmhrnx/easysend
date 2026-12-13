@@ -1,0 +1,35 @@
+package sidebar
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/navigation"
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Sidebar) item(e navigation.Entry, ps giode.PressState) giode.Element {
+	active := s.u.Current == e.Screen
+	bg, border, fg, ic := "transparent", "transparent", "theme.muted", "theme.muted"
+	switch {
+	case active:
+		border, fg, ic = design.Ring, "theme.primary", "theme.primary"
+	case ps.Pressed:
+		bg, fg = design.Pressed, "theme.text"
+	case ps.Hovered:
+		bg, fg = design.Hover, "theme.text"
+	}
+	weight := giode.FontWeightMedium
+	if active {
+		weight = giode.FontWeightSemiBold
+	}
+	kids := []giode.Element{
+		<design.Icon name={e.Icon} size={20} color={ic} />,
+		<text style={giode.Styles{FontFamily: design.FontText, FontSize: 14.5, FontWeight: weight, Color: fg}}>{design.Tr(e.Label)}</text>,
+		<design.Spacer />,
+	}
+	if n := s.u.Badge(e.Screen); n > 0 {
+		kids = append(kids, <design.Chip theme="theme.primary">{strconv.Itoa(n)}</design.Chip>)
+	}
+	return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Padding: giode.SymmetricInset(14, 11), BorderRadius: 12, Background: bg, BorderWidth: 1, BorderColor: border, Wrap: giode.WrapNoWrap}}>{...kids}</row>
+}

@@ -1,0 +1,47 @@
+package motion
+
+import (
+	"image"
+
+	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/clip"
+	"gioui.org/op/paint"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Keep the QR square at its final size while sliding it in from the left.
+func Split(amount float32, result, input giode.Element) giode.Element {
+	return <giode.RawFunc props={func(gtx layout.Context) layout.Dimensions {
+		       width := gtx.Constraints.Max.X
+		       left := min(width*38/100, gtx.Dp(305))
+		       offset := int(float32(left+gtx.Dp(16)) * amount)
+
+		       // Lay out the picker once, at its actual width. Let the result fill
+		       // that height even when it only contains the empty-state prompt.
+		       picker := gtx
+		       picker.Constraints.Min = image.Pt(width-offset, 0)
+		       picker.Constraints.Max.X = width - offset
+		       move := op.Offset(image.Pt(offset, 0)).Push(gtx.Ops)
+		       d := input.Layout(picker)
+		       move.Pop()
+
+		       previewContext := gtx
+		       previewContext.Constraints.Min = image.Pt(left, d.Size.Y)
+		       previewContext.Constraints.Max.X = left
+		       if amount < 1 {
+			       previewContext = previewContext.Disabled()
+		       }
+		       record := op.Record(gtx.Ops)
+		       preview := result.Layout(previewContext)
+		       call := record.Stop()
+		       height := int(float32(preview.Size.Y) * amount)
+		       defer clip.Rect{Max: image.Pt(offset, height)}.Push(gtx.Ops).Pop()
+		       defer op.Offset(image.Pt(int(float32(left)*(amount-1)), 0)).Push(gtx.Ops).Pop()
+		       if amount < 1 {
+			       defer paint.PushOpacity(gtx.Ops, amount).Pop()
+		       }
+		       call.Add(gtx.Ops)
+		       return layout.Dimensions{Size: image.Pt(width, max(height, d.Size.Y))}
+	       }} />
+}

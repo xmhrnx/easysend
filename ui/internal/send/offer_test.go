@@ -4,6 +4,8 @@ import (
 	"easysend/internal/engine"
 	"easysend/internal/item"
 	"easysend/internal/transfer"
+	"easysend/ui/internal/send/link"
+	"easysend/ui/internal/send/selection"
 	"easysend/ui/internal/view"
 	"testing"
 	"time"
@@ -66,18 +68,18 @@ func TestOfferChanges(t *testing.T) {
 func offerScreen(t *testing.T) *Screen {
 	t.Helper()
 	e := &engine.Engine{Transfers: transfer.NewRegistry(t.TempDir(), nil)}
-	u := &Selection{Context: &view.Context{Engine: e}, items: []item.Item{item.FromText("hello")}}
-	return &Screen{u: u, method: &methodSelector{}, link: newLinkPanel(u)}
+	u := &selection.Model{Context: &view.Context{Engine: e}, Items: []item.Item{item.FromText("hello")}}
+	return New(u)
 }
 
 func TestOffersSurviveTabChanges(t *testing.T) {
 	s := offerScreen(t)
 	gtx := layout.Context{Now: time.Unix(200, 0), Ops: new(op.Ops)}
 	id := s.u.Engine.Transfers.Start(transfer.Transfer{Status: transfer.Waiting}, nil)
-	opts, valid := s.link.settings()
-	card := &shareCard{}
-	s.offers[browser] = offerState{method: browser, items: s.u.items, options: opts, valid: valid, token: "link", card: card}
-	s.offers[internet] = offerState{method: internet, items: s.u.items, valid: true, id: id}
+	opts, valid := s.link.Settings()
+	card := &link.Card{}
+	s.offers[browser] = offerState{method: browser, items: s.u.Items, options: opts, valid: valid, token: "link", card: card}
+	s.offers[internet] = offerState{method: internet, items: s.u.Items, valid: true, id: id}
 	for _, m := range []method{browser, internet, nearby, internet, browser} {
 		s.method.selected = m
 		gtx.Now = gtx.Now.Add(time.Second)
@@ -95,7 +97,7 @@ func TestCanceledCodeStaysStoppedAcrossTabs(t *testing.T) {
 	s := offerScreen(t)
 	r := s.u.Engine.Transfers
 	id := r.Start(transfer.Transfer{Status: transfer.Waiting}, nil)
-	s.offers[internet] = offerState{method: internet, items: s.u.items, valid: true, id: id}
+	s.offers[internet] = offerState{method: internet, items: s.u.Items, valid: true, id: id}
 	r.Cancel(id)
 	gtx := layout.Context{Now: time.Unix(200, 0), Ops: new(op.Ops)}
 	s.method.selected = nearby
@@ -123,8 +125,8 @@ func TestSelectionChangeWhileNearby(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s := offerScreen(t)
 			id := s.u.Engine.Transfers.Start(transfer.Transfer{Status: tt.before}, nil)
-			s.offers[internet] = offerState{method: internet, items: s.u.items, valid: true, id: id}
-			s.u.items = nil
+			s.offers[internet] = offerState{method: internet, items: s.u.Items, valid: true, id: id}
+			s.u.Items = nil
 			s.reconcile(layout.Context{Now: time.Now()})
 			tr, ok := s.u.Engine.Transfers.Get(id)
 			if !ok || tr.Status != tt.after || s.offers[internet].id != "" {
@@ -138,10 +140,10 @@ func TestLinkChangesDoNotRestartInternet(t *testing.T) {
 	s := offerScreen(t)
 	gtx := layout.Context{Now: time.Unix(200, 0), Ops: new(op.Ops)}
 	id := s.u.Engine.Transfers.Start(transfer.Transfer{Status: transfer.Waiting}, nil)
-	s.offers[internet] = offerState{method: internet, items: s.u.items, valid: true, id: id}
+	s.offers[internet] = offerState{method: internet, items: s.u.Items, valid: true, id: id}
 	s.method.selected = browser
 	s.reconcile(gtx)
-	s.link.limit.SetSelected(1)
+	s.link.Limit.SetSelected(1)
 	s.reconcile(gtx)
 	if link := s.offers[browser]; link.options.MaxDownloads != 1 || link.ready.IsZero() {
 		t.Fatal("link was not rescheduled with updated download limit")
@@ -151,5 +153,42 @@ func TestLinkChangesDoNotRestartInternet(t *testing.T) {
 	s.reconcile(gtx)
 	if s.offers[internet].id != id || s.offers[browser].token != "" {
 		t.Fatal("replaced internet code or published a hidden link")
+	}
+}
+
+func TestInternetAudience(t *testing.T) {
+	s := offerScreen(t)
+	gtx := layout.Context{Now: time.Unix(200, 0), Ops: new(op.Ops)}
+	s.method.selected = internet
+	if s.route(internet) != internet {
+		t.Fatal("Internet must default to an EasySend code")
+	}
+	s.audience.Second = true
+	s.link.Limit.SetSelected(1)
+	s.reconcile(gtx)
+	link := &s.offers[browser]
+	if link.ready.IsZero() || link.options.MaxDownloads != 1 || !s.offers[internet].ready.IsZero() {
+		t.Fatal("browser audience should schedule only the configured browser share")
+	}
+
+	// Simulate publication and a pending EasySend transfer. None of these
+	// changes should replace either offer or its QR code.
+	link.ready = time.Time{}
+	link.token = "shared-link"
+	id := s.u.Engine.Transfers.Start(transfer.Transfer{Status: transfer.Waiting}, nil)
+	s.offers[internet] = offerState{method: internet, items: s.u.Items, valid: true, id: id}
+	for _, tc := range []struct {
+		tab             method
+		browserAudience bool
+		want            method
+	}{
+		{browser, true, browser}, {internet, true, browser},
+		{internet, false, internet}, {browser, false, browser}, {internet, true, browser},
+	} {
+		s.method.selected, s.audience.Second = tc.tab, tc.browserAudience
+		s.reconcile(gtx)
+		if s.route(tc.tab) != tc.want || link.token != "shared-link" || s.offers[internet].id != id {
+			t.Fatalf("lost the selected offer after switching to %+v", tc)
+		}
 	}
 }

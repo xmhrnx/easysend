@@ -1,0 +1,13 @@
+package modal
+
+import (
+	"easysend/ui/internal/design/button"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Primary and Secondary are the full-width sheet buttons.
+func Primary(label, iconName string, onClick func()) *giode.ButtonElement {
+	return <Wide st={button.PrimaryStyles}>
+		       <button.Primary iconName={iconName} onClick={onClick}>{label}</button.Primary>
+	       </Wide>
+}

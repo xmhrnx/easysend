@@ -1,0 +1,65 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/qr"
+	code "easysend/ui/internal/send/internet"
+	"easysend/ui/internal/send/link"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) result() giode.Element {
+	o := &s.offers[s.route(s.transition.preview)]
+	var mode giode.Element = s.where
+	if s.transition.preview == internet {
+		mode = s.audience
+	}
+	var content giode.Element
+	switch {
+	case len(o.items) == 0 || o.method == nearby:
+		prompt := design.Muted
+		prompt.TextAlign = giode.TextAlignCenter
+		content = <stack style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Padding: giode.UniformInset(6)}}>
+			          <design.Orb iconName="qr" size={50} />
+			          <text style={prompt}>{design.Tr("Choose something to send first")}</text>
+		          </stack>
+	case !o.valid:
+		content = <text style={design.Muted}>{design.Tr("Enter a PIN or turn the lock off")}</text>
+	case !o.ready.IsZero():
+		content = <qr.Loading />
+	case o.method == browser:
+		for _, v := range s.u.Engine.Shares() {
+			if v.Token == o.token && !v.Expired() {
+				if o.card == nil {
+					o.card = <link.NewCard u={s.u} />
+				}
+				o.card.View = v
+				o.card.Anywhere = s.transition.preview == internet || s.where.Second
+				content = o.card
+				break
+			}
+		}
+	case o.method == internet:
+		if t, ok := s.u.Engine.Transfers.Get(o.id); ok {
+			content = <code.CardFor u={s.u} t={t} />
+			if t.Status.Finished() {
+				content = <stack style={giode.Styles{Gap: 7, Align: giode.AlignCenter}}>
+					          {content}
+					          {s.retry}
+				          </stack>
+			}
+		}
+	}
+	if content == nil {
+		content = <stack style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
+			          <text style={design.Muted}>{design.Tr("Ended")}</text>
+			          {s.retry}
+		          </stack>
+	}
+	return <stack style={giode.Styles{Width: -1, FlexGrow: 1, Gap: 8, Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		       Padding: giode.UniformInset(10), Background: design.Surface2, BorderRadius: 12}}>
+		       {mode}
+		       {content}
+	       </stack>
+}

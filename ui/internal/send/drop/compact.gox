@@ -1,0 +1,22 @@
+package drop
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *Zone) compact() giode.Element {
+	tiles := make([]giode.Element, len(d.actions))
+	for i, a := range d.actions {
+		tiles[i] = a.tile
+	}
+	title := design.Tr("What do you want to send?")
+	if len(d.u.Items) > 0 {
+		title = design.Tr("Add more")
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 12}}>
+		       <text style={design.Heading}>{title}</text>
+		       <row style={giode.Styles{Width: -1, Gap: 5, Wrap: giode.WrapNoWrap}}>{...tiles}</row>
+	       </stack>
+}

@@ -1,0 +1,25 @@
+package drop
+
+import (
+	"easysend/ui/internal/design/button"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// action is one way to add something to send.
+type action struct {
+	label, icon string
+	button      *giode.ButtonElement    // wide windows
+	tile        *giode.PressableElement // phones
+}
+
+func newAction(label, iconName string, primary bool, onClick func()) *action {
+	a := &action{label: label, icon: iconName}
+	if primary {
+		a.button = <button.Primary iconName={iconName} onClick={onClick}>{label}</button.Primary>
+	} else {
+		a.button = <button.Soft iconName={iconName} onClick={onClick}>{label}</button.Soft>
+	}
+	a.tile = <giode.Pressable content={func(ps giode.PressState) giode.Element { return <tile a={a} primary={primary} ps={ps} /> }} style={giode.Styles{FlexGrow: 1}} />.
+		Label(label).OnClick(func(giode.ClickEvent) { onClick() })
+	return a
+}

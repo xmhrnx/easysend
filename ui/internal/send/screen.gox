@@ -1,0 +1,97 @@
+package send
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/button"
+	"easysend/ui/internal/send/device"
+	"easysend/ui/internal/send/drop"
+	code "easysend/ui/internal/send/internet"
+	"easysend/ui/internal/send/link"
+	"easysend/ui/internal/send/motion"
+	"easysend/ui/internal/send/selection"
+	"easysend/ui/internal/send/selector"
+	"time"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+)
+
+type Screen struct {
+	u               *selection.Model
+	scroll          *scroll.Scroll
+	drop            *drop.Zone
+	selection       *selection.Panel
+	method          *methodSelector
+	where, audience *selector.Control
+	nearby          *device.Panel
+	link            *link.Panel
+	offers          [methodCount]offerState
+	transition      sendTransition
+	retry           *giode.ButtonElement
+	lastResult      giode.Element
+}
+
+func New(u *selection.Model) *Screen {
+	s := &Screen{u: u, drop: <drop.New u={u} />, selection: <selection.NewPanel u={u} />,
+		nearby: <device.NewPanel u={u} />, link: <link.NewPanel u={u} />}
+	s.where = <selector.New first={design.Tr("Same Wi-Fi")} second={design.Tr("Anywhere")} icons={[2]string{"wifi", "globe"}} />
+	s.audience = <selector.New first={design.Tr("People who have EasySend")} second={design.Tr("Anyone with a browser")} icons={[2]string{}} />
+	s.method = <newMethodSelector change={func(m method) {
+		           if m == nearby || s.transition.target == nearby {
+			           s.scroll.ScrollTo(0)
+		           }
+		           s.transition.selectMethod(m, time.Now())
+	           }} />
+	s.retry = <button.Soft iconName="refresh" onClick={func() { s.offers[s.route(s.method.selected)].retry = true }}>{design.Tr("Try again")}</button.Soft>
+	s.scroll = <giode.Scroll content={s.content} style={design.ScrollStyles} />
+	return s
+}
+
+func (s *Screen) content() giode.Element {
+	border := "theme.border"
+	if _, dragging := s.u.App.FileDrag(); dragging {
+		border = "theme.primary"
+	}
+	body := []giode.Element{s.method, <divider style={giode.Styles{Color: "theme.border"}} />}
+	right := []giode.Element{s.drop}
+	if len(s.u.Items) > 0 || s.u.GroupCount() > 1 {
+		right = append(right, s.selection)
+	}
+	slide := s.transition.split
+	pane := <stack style={giode.Styles{Width: -1, Gap: 6}}>{...right}</stack>
+	if slide > 0 {
+		if s.transition.target == s.transition.preview || s.lastResult == nil {
+			s.lastResult = <s.result />
+		}
+		result := s.lastResult
+		if giode.Compact() {
+			body = append(body, pane, <motion.Reveal amount={slide}>{result}</motion.Reveal>)
+		} else {
+			body = append(body, <motion.Split amount={slide} result={result} input={pane} />)
+		}
+	} else {
+		s.lastResult = nil
+		body = append(body, pane)
+	}
+	if s.transition.devices > 0 {
+		body = append(body, <motion.Reveal amount={s.transition.devices}>{s.nearby}</motion.Reveal>)
+	}
+	panels := []giode.Element{<design.Card style={giode.Styles{Gap: 10, BorderColor: border}}>{...body}</design.Card>}
+	if s.transition.options > 0 {
+		var options giode.Element
+		if s.route(s.transition.preview) == internet {
+			options = <code.Options />
+		} else {
+			options = <s.link.Options />
+		}
+		panels = append(panels, <motion.Reveal amount={s.transition.options}>{options}</motion.Reveal>)
+	}
+	return <design.PageFrame title={design.Tr("Send")} subtitle={design.Tr("Share files, folders and text — nearby, over the internet, or with a link.")} trailing={nil}>{...panels}</design.PageFrame>
+}
+
+func (s *Screen) Layout(gtx layout.Context) layout.Dimensions {
+	s.transition.advance(gtx)
+	s.reconcile(gtx)
+	return s.scroll.Layout(gtx)
+}

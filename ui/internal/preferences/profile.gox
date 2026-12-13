@@ -1,0 +1,16 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/preferences/section"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) profileCard() giode.Element {
+	return <section.Card title={design.Tr("Profile & look")} iconName="sparkles">
+		       <section.Block title={design.Tr("Language")} desc="" width={260}>{s.language}</section.Block>
+		       <section.Block title={design.Tr("Device name")} desc={design.Tr("How you appear to nearby devices and on browser pages.")} width={260}>{s.name}</section.Block>
+		       <section.Block title={design.Tr("Appearance")} desc="" width={280}>{s.theme}</section.Block>
+		       <section.Block title={design.Tr("Accent color")} desc="" width={240}>{s.accent}</section.Block>
+	       </section.Card>
+}

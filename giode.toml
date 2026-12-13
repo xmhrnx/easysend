@@ -1,5 +1,5 @@
 # giode.toml configures how the giode CLI builds EasySend.
-# Reference: https://github.com/xmhrnx/giode-cli#giodetoml
+# Reference: https://github.com/xmhrnx/giode/blob/main/docs/cli/config.md
 
 [app]
 name = "EasySend"

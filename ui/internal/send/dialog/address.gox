@@ -1,0 +1,82 @@
+package dialog
+
+import (
+	"context"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/modal"
+	"easysend/ui/internal/send/selection"
+	"time"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// Address adds a device by its IP address.
+type Address struct {
+	u      *selection.Model
+	isOpen bool
+	sheet  *sheet.Sheet
+	addr   *input.Input
+	add    *giode.ButtonElement
+	cancel *giode.ButtonElement
+	err    string
+}
+
+func NewAddress(u *selection.Model) *Address {
+	d := &Address{u: u}
+	d.addr = <giode.Input.Text placeholder={design.Tr("{address} or {address_port}", "address", "192.168.1.20", "address_port", "192.168.1.20:53317")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}} />.
+		Keyboard(giode.KeyboardURL).Submit(func(string) { d.submit() })
+	d.add = <modal.Primary iconName="plus" onClick={d.submit}>{design.Tr("Connect")}</modal.Primary>
+	d.cancel = <modal.Secondary onClick={func() { d.isOpen = false }}>{design.Tr("Cancel")}</modal.Secondary>
+	d.sheet = <modal.New open={&d.isOpen} title={design.Tr("Add a device")} body={d.content} footer={func() giode.Element {
+		          return <modal.Actions>
+			                 {d.cancel}
+			                 {d.add}
+		                 </modal.Actions>
+	          }} />
+	return d
+}
+
+func (d *Address) Open() {
+	d.err = ""
+	d.isOpen = true
+	d.addr.Focus()
+}
+
+func (d *Address) submit() {
+	addr := d.addr.Text()
+	if addr == "" {
+		return
+	}
+	d.add.Loading(true)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		dev, err := d.u.Engine.AddByAddress(ctx, addr)
+		d.u.App.Post(func() {
+			d.add.Loading(false)
+			if err != nil {
+				d.err = design.Tr("No EasySend or LocalSend device answered at {address}.", "address", addr)
+				return
+			}
+			d.isOpen = false
+			d.addr.SetText("")
+			d.u.Toast(giode.ToastSuccess, design.Tr("Added {name}", "name", dev.Alias))
+		})
+	}()
+}
+
+func (d *Address) content() giode.Element {
+	kids := []giode.Element{
+		<text style={design.Muted}>{design.Tr("For networks that block discovery. The address is shown on the other device's Receive screen.")}</text>,
+		d.addr,
+	}
+	if d.err != "" {
+		kids = append(kids, <text style={giode.Styles{FontFamily: design.FontText, FontSize: 13, Color: "theme.danger"}}>{d.err}</text>)
+	}
+	return <stack style={giode.Styles{Gap: 14, Width: -1}}>{...kids}</stack>
+}
+
+func (d *Address) Layout(gtx layout.Context) layout.Dimensions { return d.sheet.Layout(gtx) }

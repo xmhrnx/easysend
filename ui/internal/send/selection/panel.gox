@@ -1,0 +1,58 @@
+package selection
+
+import (
+	"easysend/internal/item"
+	"easysend/ui/internal/design"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+)
+
+// Panel lists what will be sent.
+type Panel struct {
+	u        *Model
+	list     *scroll.Scroll
+	clear    *giode.ButtonElement
+	newGroup *giode.ButtonElement
+}
+
+func NewPanel(u *Model) *Panel {
+	small := giode.Styles{Color: "theme.muted", Background: design.Surface3, BorderRadius: 10, FontSize: 13, Padding: giode.SymmetricInset(12, 6)}
+	p := &Panel{
+		u:        u,
+		clear:    <button style={small}>{design.Tr("Clear")}</button>.Variant(giode.VariantGhost).OnClick(u.clearItems),
+		newGroup: <button style={small}>{design.Tr("New group")}</button>.Variant(giode.VariantGhost).Icon(<design.Icon name="plus" size={15} color="" />).OnClick(u.newGroup),
+	}
+	p.list = <giode.Scroll content={p.content} style={design.ScrollStyles} />.FitContent(true)
+	return p
+}
+
+func (p *Panel) Layout(gtx layout.Context) layout.Dimensions {
+	gtx.Constraints.Max.Y = min(gtx.Constraints.Max.Y, gtx.Dp(208))
+	gtx.Constraints.Min.Y = 0
+	return p.list.Layout(gtx)
+}
+
+func (p *Panel) content() giode.Element {
+	items := p.u.Items
+	var rows []giode.Element
+	if tabs := <p.groupTabs />; tabs != nil {
+		rows = append(rows, tabs)
+	}
+	title := <design.SectionTitle title={design.Count("items", len(items)) + " · " + item.HumanSize(item.TotalSize(items))}>
+		         {p.newGroup}
+		         {p.clear}
+	         </design.SectionTitle>
+	if len(items) == 0 {
+		// A new group, waiting for files.
+		title = <design.SectionTitle title={design.Tr("Empty group")}>{p.clear}</design.SectionTitle>
+		rows = append(rows, title, <text style={design.Muted}>{design.Tr("Add the files for this group, then tap the device to send them to. Other groups wait their turn.")}</text>)
+		return <stack style={giode.Styles{Gap: 7, Width: -1}}>{...rows}</stack>
+	}
+	rows = append(rows, title)
+	for _, it := range items {
+		rows = append(rows, <p.row it={it} />)
+	}
+	return <stack style={giode.Styles{Gap: 7, Width: -1}}>{...rows}</stack>
+}

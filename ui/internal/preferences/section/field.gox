@@ -1,0 +1,15 @@
+package section
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+)
+
+func Field(placeholder, value string, save func(string)) *input.Input {
+	in := <giode.Input.Text placeholder={placeholder} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"}} />
+	in.SetText(value)
+	in.Submit(save)
+	in.OnBlur(func() { save(in.Text()) })
+	return in
+}

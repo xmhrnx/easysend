@@ -1,0 +1,15 @@
+package modal
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Actions lays out a sheet's buttons side by side, equally wide.
+func Actions(buttons ...*giode.ButtonElement) giode.Element {
+	kids := make([]giode.Element, len(buttons))
+	for i, b := range buttons {
+		kids[i] = <box style={giode.Styles{FlexGrow: 1}}>{b}</box>
+	}
+	// Clear of the home indicator: the app is drawn edge to edge.
+	return <row style={giode.Styles{Width: -1, Gap: 10, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Top: 4, Bottom: 8 + giode.SafeArea().Bottom}}}>{...kids}</row>
+}

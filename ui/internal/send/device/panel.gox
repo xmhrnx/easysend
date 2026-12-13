@@ -1,0 +1,60 @@
+package device
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/button"
+	"easysend/ui/internal/send/selection"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// Panel lists the devices on the local network.
+type Panel struct {
+	u       *selection.Model
+	list    *list
+	refresh *iconbutton.Button
+	addIP   *giode.ButtonElement
+}
+
+func NewPanel(u *selection.Model) *Panel {
+	return &Panel{
+		u:       u,
+		list:    <newList u={u} />,
+		refresh: <button.Icon name="refresh" onClick={u.Engine.Refresh}>{design.Tr("Look again")}</button.Icon>,
+		addIP:   <button.Soft iconName="plus" onClick={func() { u.Address() }}>{design.Tr("Add by IP")}</button.Soft>,
+	}
+}
+
+func (n *Panel) Layout(gtx layout.Context) layout.Dimensions {
+	peers := n.u.Engine.Peers()
+	trailing := []giode.Element{n.addIP}
+	if n.u.Engine.Scanning() {
+		trailing = append(trailing, <giode.Spinner style={giode.Styles{Width: 20, Height: 20, Color: "theme.primary"}} />)
+	} else {
+		trailing = append(trailing, n.refresh)
+	}
+	head := <design.SectionTitle title={design.Tr("Nearby devices")}>{...trailing}</design.SectionTitle>
+	if len(peers) == 0 {
+		return <design.Card style={giode.Styles{Align: giode.AlignCenter, Gap: 6}}>
+			       {head}
+			       <design.Orb iconName="wifi" size={44} />
+			       <text style={design.Strong}>{design.Tr("Looking for devices on your network…")}</text>
+			       <text style={giode.Styles{FontFamily: design.FontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}}>{design.Tr("Open EasySend or LocalSend on the other device and connect both to the same Wi-Fi.")}</text>
+			       <box style={giode.Styles{Width: -1, Padding: giode.Inset{Top: 10}}}>
+				       <n.u.VPNNote />
+			       </box>
+		       </design.Card>.Layout(gtx)
+	}
+	n.list.peers = peers
+	hint := design.Tr("Tap a device to send")
+	if len(n.u.Items) == 0 {
+		hint = design.Tr("Choose something to send, then tap a device")
+	}
+	return <design.Card style={giode.Styles{}}>
+		       {head}
+		       <text style={design.Muted}>{hint}</text>
+		       {n.list}
+	       </design.Card>.Layout(gtx)
+}

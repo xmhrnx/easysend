@@ -4,6 +4,7 @@ import (
 	"easysend/internal/engine"
 	"easysend/internal/item"
 	"easysend/internal/transfer"
+	"easysend/ui/internal/send/link"
 	"slices"
 	"time"
 
@@ -22,7 +23,7 @@ type offerState struct {
 	retry     bool
 	ready     time.Time
 	token, id string
-	card      *shareCard // Preserve Same Wi-Fi / Anywhere while the link is hidden.
+	card      *link.Card // Keep the same controls while switching tabs.
 }
 
 func (o *offerState) matches(m method, items []item.Item, options engine.ShareOptions, valid bool) bool {
@@ -67,7 +68,7 @@ func schedule(now time.Time, m method, items []item.Item, opts engine.ShareOptio
 // Keep a published offer for each method, even while Nearby is selected.
 // A changed selection invalidates both. Link options affect only the browser.
 func (s *Screen) reconcile(gtx layout.Context) {
-	selected := s.method.selected
+	selected := s.route(s.method.selected)
 	for _, m := range [...]method{internet, browser} {
 		o := &s.offers[m]
 		if m != selected && o.method == nearby {
@@ -75,12 +76,12 @@ func (s *Screen) reconcile(gtx layout.Context) {
 		}
 		opts, valid := engine.ShareOptions{}, true
 		if m == browser {
-			opts, valid = s.link.settings()
+			opts, valid = s.link.Settings()
 		}
-		if !o.matches(m, s.u.items, opts, valid) {
+		if !o.matches(m, s.u.Items, opts, valid) {
 			o.withdraw(s.u.Engine)
 			if m == selected {
-				*o = schedule(gtx.Now, m, s.u.items, opts, valid)
+				*o = schedule(gtx.Now, m, s.u.Items, opts, valid)
 			}
 		}
 	}
@@ -102,4 +103,12 @@ func (s *Screen) reconcile(gtx layout.Context) {
 		o.id = s.u.Engine.SendInternet(o.items)
 		s.u.Watch(o.id, engine.Peer{}, o.items)
 	}
+}
+
+// Both browser entry points use the same live link and access settings.
+func (s *Screen) route(tab method) method {
+	if tab == internet && s.audience.Second {
+		return browser
+	}
+	return tab
 }

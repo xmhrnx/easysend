@@ -1,0 +1,60 @@
+package dialog
+
+import (
+	"easysend/internal/item"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/modal"
+	"easysend/ui/internal/send/selection"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// Compose writes a text note to send.
+type Compose struct {
+	u      *selection.Model
+	isOpen bool
+	sheet  *sheet.Sheet
+	text   *input.Input
+	add    *giode.ButtonElement
+	cancel *giode.ButtonElement
+}
+
+func NewCompose(u *selection.Model) *Compose {
+	d := &Compose{u: u}
+	d.text = <giode.Input.Text placeholder={design.Tr("Type a message, a link, a password…")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}} />.Lines(5, 12)
+	d.add = <modal.Primary iconName="plus" onClick={d.submit}>{design.Tr("Add")}</modal.Primary>
+	d.cancel = <modal.Secondary onClick={func() { d.isOpen = false }}>{design.Tr("Cancel")}</modal.Secondary>
+	d.sheet = <modal.New open={&d.isOpen} title={design.Tr("Send text")} body={d.content} footer={func() giode.Element {
+		          return <modal.Actions>
+			                 {d.cancel}
+			                 {d.add}
+		                 </modal.Actions>
+	          }} />
+	return d
+}
+
+func (d *Compose) Open() {
+	d.isOpen = true
+	d.text.Focus()
+}
+
+func (d *Compose) submit() {
+	if d.text.Text() == "" {
+		return
+	}
+	d.u.AddItems([]item.Item{item.FromText(d.text.Text())})
+	d.text.SetText("")
+	d.isOpen = false
+}
+
+func (d *Compose) content() giode.Element {
+	return <stack style={giode.Styles{Gap: 12, Width: -1}}>
+		       <text style={design.Muted}>{design.Tr("Receivers can copy it with one tap.")}</text>
+		       {d.text}
+	       </stack>
+}
+
+func (d *Compose) Layout(gtx layout.Context) layout.Dimensions { return d.sheet.Layout(gtx) }

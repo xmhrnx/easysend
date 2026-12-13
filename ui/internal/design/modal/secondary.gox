@@ -1,0 +1,12 @@
+package modal
+
+import (
+	"easysend/ui/internal/design/button"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func Secondary(label string, onClick func()) *giode.ButtonElement {
+	return <Wide st={giode.Styles{BorderColor: "theme.border", Background: "theme.text", Color: "theme.text", BorderWidth: 1, BorderRadius: 12, FontSize: 14}}>
+		       <button.Soft iconName="" onClick={onClick}>{label}</button.Soft>
+	       </Wide>
+}

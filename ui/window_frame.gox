@@ -38,7 +38,7 @@ func newWindowFrame(u *UI) *windowFrame {
 	if !platform.MacWindowControls {
 		return nil
 	}
-	return &windowFrame{bar: <giode.TitleBar props={u.app, ""} style={giode.Styles{Background: "transparent", Height: titleBarHeight}} />.
+	return &windowFrame{bar: <giode.TitleBar window={u.app} title="" style={giode.Styles{Background: "transparent", Height: titleBarHeight}} />.
 		Variant(giode.TitleBarMac).NativeButtons()}
 }
 

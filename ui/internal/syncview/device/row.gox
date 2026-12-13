@@ -1,0 +1,49 @@
+package device
+
+import (
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *Dialog) row(p engine.Peer) giode.Element {
+	press := giode.Keyed("syncinvite", p.Fingerprint, func() *giode.PressableElement {
+		return <giode.Pressable content={func(giode.PressState) giode.Element { return <box style={giode.Styles{}} /> }} />
+	})
+	shared, waiting := d.shared(p.Fingerprint), d.waiting[p.Fingerprint]
+	press.Label(design.Tr("Share with {name}", "name", p.Alias)).OnClick(func(giode.ClickEvent) { d.invite(p) })
+	press.Content(func(ps giode.PressState) giode.Element {
+		border, bg := "theme.border", "transparent"
+		switch {
+		case shared || waiting:
+		case ps.Pressed:
+			bg = design.Pressed
+		case ps.Hovered:
+			border = "theme.primary"
+		}
+		trail := <design.Icon name="plus" size={18} color="theme.primary" />
+		switch {
+		case shared:
+			trail = <design.Chip theme="theme.success">{design.Tr("Syncing")}</design.Chip>
+		case waiting:
+			trail = <design.Chip theme="theme.muted">{design.Tr("Waiting for an answer…")}</design.Chip>
+		}
+		sub := p.Model()
+		if sub == "" {
+			sub = p.IP
+		}
+		return <row style={giode.Styles{
+			       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(12, 10),
+			       BorderRadius: 14, BorderWidth: 1, BorderColor: border, Background: bg,
+		       }}>
+			       <design.Orb iconName={design.DeviceIcon(p.DeviceType)} size={38} />
+			       <stack style={giode.Styles{FlexGrow: 1, Gap: 2}}>
+				       <text style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightMedium, FontSize: 14, Color: "theme.text", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{p.Alias}</text>
+				       <text style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.muted", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{sub}</text>
+			       </stack>
+			       {trail}
+		       </row>
+	})
+	return press
+}

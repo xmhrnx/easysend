@@ -1,0 +1,108 @@
+package dialog
+
+import (
+	"easysend/internal/engine"
+	"easysend/internal/item"
+	"easysend/internal/transfer"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/modal"
+	"easysend/ui/internal/send/selection"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// pendingSend is a nearby send that may need a PIN.
+type pendingSend struct {
+	peer  engine.Peer
+	items []item.Item
+}
+
+// PIN asks for the receiver's PIN when a send needs one.
+type PIN struct {
+	u       *selection.Model
+	open    bool
+	sheet   *sheet.Sheet
+	input   *input.Input
+	send    *giode.ButtonElement
+	cancel  *giode.ButtonElement
+	sends   map[string]pendingSend
+	current pendingSend
+	shown   map[string]bool
+}
+
+func NewPIN(u *selection.Model) *PIN {
+	d := &PIN{u: u, sends: map[string]pendingSend{}, shown: map[string]bool{}}
+	d.input = <giode.Input.Text placeholder={design.Tr("PIN")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text", FontSize: 20}} />.
+		Keyboard(giode.KeyboardNumeric).Submit(func(string) { d.submit() })
+	d.send = <modal.Primary iconName="send" onClick={d.submit}>{design.Tr("Send")}</modal.Primary>
+	d.cancel = <modal.Secondary onClick={func() { d.open = false }}>{design.Tr("Cancel")}</modal.Secondary>
+	d.sheet = <modal.New open={&d.open} title="" body={d.content} footer={func() giode.Element {
+		          return <modal.Actions>
+			                 {d.cancel}
+			                 {d.send}
+		                 </modal.Actions>
+	          }} />
+	return d
+}
+
+// Watch remembers a send, to ask for a PIN if the receiver wants one.
+func (d *PIN) Watch(id string, p engine.Peer, items []item.Item) {
+	d.sends[id] = pendingSend{peer: p, items: items}
+}
+
+// Reopen asks for the PIN of a failed send again.
+func (d *PIN) Reopen(t transfer.Transfer) {
+	if s, ok := d.sends[t.ID]; ok {
+		d.current = s
+		d.input.SetText("")
+		d.open = true
+		d.input.Focus()
+	}
+}
+
+func (d *PIN) submit() {
+	pin := d.input.Text()
+	if pin == "" {
+		return
+	}
+	id := d.u.Engine.SendNearby(d.current.peer.Device, d.current.items, pin)
+	d.Watch(id, d.current.peer, d.current.items)
+	d.open = false
+	d.input.SetText("")
+}
+
+func (d *PIN) content() giode.Element {
+	return <stack style={giode.Styles{Gap: 14, Width: -1, Align: giode.AlignCenter}}>
+		       <design.Orb iconName="lock" size={60} />
+		       <text style={giode.Styles{FontFamily: design.FontDisplay, FontWeight: giode.FontWeightBold, FontSize: 22, Color: "theme.text"}}>{design.Tr("PIN required")}</text>
+		       <text style={giode.Styles{FontFamily: design.FontText, FontSize: 13.5, Color: "theme.muted", TextAlign: giode.TextAlignCenter}}>{design.Tr("{name} asks for a PIN. It's shown in their settings.", "name", d.current.peer.Alias)}</text>
+		       {d.input}
+	       </stack>
+}
+
+func (d *PIN) Layout(gtx layout.Context) layout.Dimensions {
+	for id, s := range d.sends {
+		t, ok := d.u.Engine.Transfers.Get(id)
+		if !ok || t.Status.Finished() && !engine.IsPINError(t) {
+			delete(d.sends, id)
+			delete(d.shown, id)
+			if ok && t.Status == transfer.Done {
+				d.u.Sent(s.items)
+			}
+			continue
+		}
+		if !t.Status.Finished() || d.shown[id] {
+			continue
+		}
+		d.shown[id] = true
+		if engine.IsPINError(t) && !d.open {
+			d.current = s
+			d.open = true
+			d.input.Focus()
+		}
+	}
+	return d.sheet.Layout(gtx)
+}

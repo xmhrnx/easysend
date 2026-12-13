@@ -1,0 +1,24 @@
+package status
+
+import (
+	"easysend/internal/transfer"
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Chip is a colored label for a finished transfer.
+func Chip(t transfer.Transfer) giode.Element {
+	switch t.Status {
+	case transfer.Done:
+		return <design.Chip theme="theme.success">{design.Tr("Done")}</design.Chip>
+	case transfer.Canceled:
+		return <design.Chip theme="theme.muted">{design.Tr("Canceled")}</design.Chip>
+	case transfer.Declined:
+		return <design.Chip theme="theme.warning">{design.Tr("Declined")}</design.Chip>
+	case transfer.Failed:
+		return <design.Chip theme="theme.danger">{design.Tr("Failed")}</design.Chip>
+	case transfer.Waiting, transfer.Active:
+	}
+	return <design.Chip theme="theme.primary">{design.Tr("In progress")}</design.Chip>
+}

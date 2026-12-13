@@ -1,0 +1,106 @@
+package device
+
+import (
+	"context"
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/button"
+	"easysend/ui/internal/design/modal"
+	"easysend/ui/internal/view"
+	"errors"
+	"time"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// Dialog shares a folder with nearby devices.
+type Dialog struct {
+	u       *view.Context
+	show    func()
+	isOpen  bool
+	f       engine.SyncFolderInfo
+	sheet   *sheet.Sheet
+	done    *giode.ButtonElement
+	refresh *giode.ButtonElement
+	// waiting holds the devices asked, until they answer.
+	waiting map[string]bool
+}
+
+func New(u *view.Context, show func()) *Dialog {
+	d := &Dialog{u: u, show: show, waiting: map[string]bool{}}
+	d.done = <modal.Secondary onClick={func() { d.isOpen = false }}>{design.Tr("Done")}</modal.Secondary>
+	d.refresh = <button.Soft iconName="refresh" onClick={u.Engine.Refresh}>{design.Tr("Look again")}</button.Soft>
+	d.sheet = <modal.New open={&d.isOpen} title="" body={d.content} footer={func() giode.Element { return <modal.Actions>{d.done}</modal.Actions> }} />
+	return d
+}
+
+func (d *Dialog) Open(f engine.SyncFolderInfo) {
+	d.f = f
+	d.isOpen = true
+	d.show()
+}
+
+// shared is whether the folder already syncs with a device.
+func (d *Dialog) shared(fp string) bool {
+	for _, f := range d.u.Engine.SyncFolders() {
+		if f.ID == d.f.ID {
+			for _, p := range f.Peers {
+				if p.FP == fp {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func (d *Dialog) invite(p engine.Peer) {
+	if d.waiting[p.Fingerprint] || d.shared(p.Fingerprint) {
+		return
+	}
+	d.waiting[p.Fingerprint] = true
+	f := d.f
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		err := d.u.Engine.InviteToSync(ctx, f.ID, p)
+		d.u.App.Post(func() {
+			delete(d.waiting, p.Fingerprint)
+			switch {
+			case err == nil:
+				d.u.Toast(giode.ToastSuccess, design.Tr("Syncing “{folder}” with {name}", "folder", f.Name, "name", p.Alias))
+			case errors.Is(err, engine.ErrSyncDeclined):
+				d.u.Toast(giode.ToastWarning, design.Tr("{name} declined", "name", p.Alias))
+			case errors.Is(err, engine.ErrSyncNotSupported):
+				d.u.Toast(giode.ToastError, design.Tr("{name} can't sync folders: it needs the latest EasySend", "name", p.Alias))
+			default:
+				d.u.Toast(giode.ToastError, design.Tr("Couldn't reach {name}: {error}", "name", p.Alias, "error", err.Error()))
+			}
+		})
+	}()
+}
+
+func (d *Dialog) content() giode.Element {
+	kids := []giode.Element{
+		<stack style={giode.Styles{Gap: 4, Width: -1}}>
+			<text style={giode.Styles{FontFamily: design.FontDisplay, FontWeight: giode.FontWeightBold, FontSize: 21, Color: "theme.text"}}>{design.Tr("Share “{folder}”", "folder", d.f.Name)}</text>
+			<text style={design.Muted}>{design.Tr("Choose the devices to keep it in sync with. Each one is asked to accept, and chooses where to keep it.")}</text>
+		</stack>,
+	}
+	peers := d.u.Engine.Peers()
+	for _, p := range peers {
+		kids = append(kids, <d.row p={p} />)
+	}
+	if len(peers) == 0 {
+		kids = append(kids, <design.Card style={giode.Styles{Align: giode.AlignCenter, Gap: 10}}>
+			                    <text style={design.Strong}>{design.Tr("No devices nearby")}</text>
+			                    <text style={giode.Styles{FontFamily: design.FontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}}>{design.Tr("Open EasySend on the other device. It shows up here when it's on the same network.")}</text>
+			                    {d.refresh}
+		                    </design.Card>)
+	}
+	return <stack style={giode.Styles{Gap: 12, Width: -1}}>{...kids}</stack>
+}
+
+func (d *Dialog) Layout(gtx layout.Context) layout.Dimensions { return d.sheet.Layout(gtx) }

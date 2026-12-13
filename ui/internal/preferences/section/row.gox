@@ -1,0 +1,14 @@
+package section
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Row is a setting with a small control (a switch) on its right,
+// on every screen size.
+func Row(title, desc string, control giode.Element) giode.Element {
+	return <giode.Row style={giode.Styles{Width: -1, Gap: 16, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(0, 2)}}>
+		       <settingText title={title} desc={desc} />
+		       {control}
+	       </giode.Row>
+}

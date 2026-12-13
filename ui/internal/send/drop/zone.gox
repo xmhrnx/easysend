@@ -1,0 +1,40 @@
+package drop
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/send/selection"
+	"easysend/ui/platform"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Zone invites the user to drop or pick what to send.
+type Zone struct {
+	u       *selection.Model
+	actions []*action
+}
+
+func New(u *selection.Model) *Zone {
+	d := &Zone{u: u}
+	if !platform.IsDesktop {
+		// On phones most of what people send lives in the photo library.
+		d.actions = append(d.actions, <newAction iconName="image" primary onClick={u.PickMedia}>{design.Tr("Photos")}</newAction>)
+	}
+	d.actions = append(d.actions, <newAction iconName="file" primary={platform.IsDesktop} onClick={u.PickFiles}>{design.Tr("Files")}</newAction>)
+	if platform.IsDesktop {
+		d.actions = append(d.actions, <newAction iconName="folder" primary={false} onClick={u.PickFolder}>{design.Tr("Folder")}</newAction>)
+	}
+	d.actions = append(d.actions,
+		<newAction iconName="text" primary={false} onClick={u.Compose}>{design.Tr("Text")}</newAction>,
+		<newAction iconName="clipboard" primary={false} onClick={u.PasteText}>{design.Tr("Paste")}</newAction>,
+	)
+	return d
+}
+
+func (d *Zone) Layout(gtx layout.Context) layout.Dimensions {
+	if giode.Compact() {
+		return <d.compact />.Layout(gtx)
+	}
+	return <d.wide />.Layout(gtx)
+}

@@ -1,0 +1,22 @@
+package section
+
+import (
+	"easysend/ui/internal/design"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Card groups related settings under a title.
+func Card(title, iconName string, rows ...giode.Element) giode.Element {
+	kids := []giode.Element{<giode.Row style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Padding: giode.Inset{Bottom: 4}}}>
+		                        <design.Tile iconName={iconName} size={32} fg="theme.primary" />
+		                        <text style={design.Heading}>{title}</text>
+	                        </giode.Row>}
+	for i, r := range rows {
+		if i > 0 {
+			kids = append(kids, <divider style={giode.Styles{Color: "theme.border"}} />)
+		}
+		kids = append(kids, r)
+	}
+	return <design.Card style={giode.Styles{Gap: 7}}>{...kids}</design.Card>
+}

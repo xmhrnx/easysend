@@ -1,0 +1,13 @@
+package section
+
+import (
+	"easysend/ui/internal/design"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
+)
+
+func ToggleField(on bool, onChange func(bool)) *toggle.Switch {
+	t := <design.NewSwitch label="" st={giode.Styles{}} />.OnChange(onChange)
+	t.SetChecked(on)
+	return t
+}

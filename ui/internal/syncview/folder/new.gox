@@ -1,0 +1,62 @@
+package folder
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/modal"
+	"strings"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// newFolderDialog names a new synced folder, on phones: it's made in
+// EasySend's folder.
+type newFolderDialog struct {
+	u      *Model
+	isOpen bool
+	sheet  *sheet.Sheet
+	name   *input.Input
+	create *giode.ButtonElement
+	cancel *giode.ButtonElement
+}
+
+func newFolderForm(u *Model) *newFolderDialog {
+	d := &newFolderDialog{u: u}
+	d.name = <giode.Input.Text placeholder={design.Tr("Photos, Work, Notes…")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}} />.
+		Submit(func(string) { d.submit() })
+	d.create = <modal.Primary iconName="plus" onClick={d.submit}>{design.Tr("Create")}</modal.Primary>
+	d.cancel = <modal.Secondary onClick={func() { d.isOpen = false }}>{design.Tr("Cancel")}</modal.Secondary>
+	d.sheet = <modal.New open={&d.isOpen} title={design.Tr("New synced folder")} body={d.content} footer={func() giode.Element {
+		          return <modal.Actions>
+			                 {d.cancel}
+			                 {d.create}
+		                 </modal.Actions>
+	          }} />
+	return d
+}
+
+func (d *newFolderDialog) open() {
+	d.name.SetText("")
+	d.isOpen = true
+	d.name.Focus()
+}
+
+func (d *newFolderDialog) submit() {
+	name := strings.TrimSpace(d.name.Text())
+	if name == "" {
+		return
+	}
+	d.isOpen = false
+	d.u.StartSyncing(name, d.u.Engine.SyncFolderDir(name))
+}
+
+func (d *newFolderDialog) content() giode.Element {
+	return <stack style={giode.Styles{Gap: 14, Width: -1}}>
+		       <text style={design.Muted}>{design.Tr("A new folder in EasySend's folder, kept in sync with the devices you choose next. Add files to it from the Files app or by receiving them.")}</text>
+		       {d.name}
+	       </stack>
+}
+
+func (d *newFolderDialog) Layout(gtx layout.Context) layout.Dimensions { return d.sheet.Layout(gtx) }

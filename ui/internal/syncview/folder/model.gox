@@ -1,0 +1,54 @@
+package folder
+
+import (
+	"easysend/internal/engine"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/syncview/device"
+	"easysend/ui/internal/view"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Model owns the sync sheets, including those opened from other pages.
+type Model struct {
+	*view.Context
+	Show        func()
+	newFolder   *newFolderDialog
+	syncDevices *device.Dialog
+	confirm     *confirmDialog
+}
+
+func (m *Model) Sheets() []giode.Element {
+	return []giode.Element{m.newFolder, m.syncDevices, m.confirm}
+}
+
+func (u *Model) BuildDialogs() {
+	u.newFolder = <newFolderForm u={u} />
+	u.syncDevices = <device.New u={u.Context} show={u.Show} />
+	u.confirm = <newConfirmDialog />
+}
+
+func (u *Model) OpenNew() { u.newFolder.open() }
+
+func (u *Model) StartSyncing(name, root string) {
+	f, err := u.Engine.AddSyncFolder(name, root)
+	if err != nil {
+		u.Toast(giode.ToastError, design.Tr("Couldn't sync the folder: {error}", "error", err.Error()))
+		return
+	}
+	u.syncDevices.Open(f.Folder)
+}
+
+// syncDeviceName is a folder's device as the UI names it: its current
+// name from discovery, else the one remembered.
+func (u *Model) syncDeviceName(p engine.SyncPeer) string {
+	for _, d := range u.Engine.Peers() {
+		if d.Fingerprint == p.FP {
+			return d.Alias
+		}
+	}
+	if p.Name != "" {
+		return p.Name
+	}
+	return design.Tr("A device")
+}

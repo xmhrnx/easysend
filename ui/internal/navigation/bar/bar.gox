@@ -1,0 +1,42 @@
+package bar
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/navigation"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Bar is the tab bar on narrow windows and phones.
+type Bar struct {
+	u     *navigation.Model
+	items []*giode.PressableElement
+}
+
+func New(u *navigation.Model) *Bar {
+	b := &Bar{u: u}
+	for _, e := range navigation.Entries {
+		p := <giode.Pressable content={func(giode.PressState) giode.Element { return <b.tab e={e} /> }} style={giode.Styles{FlexGrow: 1}} />.
+			Label(design.Tr(e.Label)).
+			OnClick(func(giode.ClickEvent) { u.Go(e.Screen) })
+		b.items = append(b.items, p)
+	}
+	return b
+}
+
+func (b *Bar) Layout(gtx layout.Context) layout.Dimensions {
+	kids := make([]giode.Element, len(b.items))
+	for i, p := range b.items {
+		kids[i] = p
+	}
+	// A floating pill over the page, which runs to the bottom edge
+	// behind it (see Model.View).
+	return <row style={giode.Styles{
+		       Width: -1, Padding: giode.SymmetricInset(4, 2), Wrap: giode.WrapNoWrap,
+		       Background: "theme.surface", BorderRadius: design.NavRadius, BorderWidth: 1, BorderColor: "theme.border",
+		       BoxShadow: giode.BoxShadow{Y: 8, Blur: 28, Color: "#00000030"},
+	       }}>
+		       {...kids}
+	       </row>.Layout(gtx)
+}

@@ -1,0 +1,19 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/preferences/section"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) networkCard() giode.Element {
+	self := s.u.Engine.Self()
+	return <section.Card title={design.Tr("Network")} iconName="wifi">
+		       <section.Row title={design.Tr("Visible to nearby devices")} desc={design.Tr("Answer EasySend and LocalSend discovery on this network.")}>{s.discoverable}</section.Row>
+		       <section.Row title={design.Tr("Open browser links to the internet")} desc={s.upnpStatus()}>{s.upnp}</section.Row>
+		       <section.Block title="Public address" desc={design.Tr("Optional: your own domain or tunnel that forwards to port {port}.", "port", self.WebPort)} width={260}>{s.publicURL}</section.Block>
+		       <section.Row title="Ports" desc={design.Tr("Nearby: {nearby} (LocalSend protocol, HTTPS) · Browser: {browser}", "nearby", self.Port, "browser", self.WebPort)}>
+			       <box style={giode.Styles{}} />
+		       </section.Row>
+	       </section.Card>
+}

@@ -15,7 +15,7 @@ for Windows, macOS, Linux, Android and iOS.
 | | How it works | Talks to |
 | --- | --- | --- |
 | **Nearby** | Devices on the same network find each other automatically (multicast + subnet scan, or add by IP). Transfers go directly over HTTPS. | Other EasySend devices **and the LocalSend apps** (LocalSend protocol v2) |
-| **Internet** | Create a short code like `7-crossover-clockwork`. The other side types it in; devices connect peer-to-peer, through a relay only when they can't. End-to-end encrypted (SPAKE2). | Other EasySend devices **and every Magic Wormhole client** (`wormhole` CLI, Warp, Wormhole for Android, …) |
+| **Internet** | Choose **People who have EasySend** for an encrypted Magic Wormhole code or **Anyone with a browser** for an Anywhere link. | EasySend, compatible Magic Wormhole clients, or a browser |
 | **Link & QR** | Share a browser download link or QR code with an optional expiry, download limit and PIN. Choose **Same Wi-Fi** for local downloads or **Anywhere** for other networks. | Any browser |
 
 Receiving works the same way in reverse: accept nearby requests (or auto-accept from
@@ -39,10 +39,10 @@ scan a QR code to upload files and messages from their phone's browser.
 
 ## Build and run
 
-Needs Go 1.26+ and the [Giode CLI](https://github.com/xmhrnx/giode-cli):
+Needs Go 1.26+ and the [Giode CLI](https://github.com/xmhrnx/giode/tree/main/cli):
 
 ```bash
-go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.51-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.21-alpha.1
 ```
 
 ```bash
@@ -61,9 +61,12 @@ giode build android          # needs the Android SDK/NDK (giode doctor)
 giode build macos dmg ios    # on a Mac with Xcode
 ```
 
-The interface combines GOX views with Go state and layout code. Use the Giode
-CLI to build and test so the compiler includes the `.gox` files. Generated Go
-files are temporary.
+Use the Giode CLI to build and test so the compiler includes the `.gox` files.
+Generated Go files are temporary. Keep one UI component per GOX file and
+group related components in a folder, such as `ui/internal/send/device/`.
+Use tags for components, including custom ones like
+`<design.Chip theme="theme.primary">{design.Tr("Peer-to-peer")}</design.Chip>`.
+Keep stateful controls on the owning screen so redraws preserve their state.
 
 ```bash
 giode fmt -check ui
@@ -82,16 +85,17 @@ internal/natmap      UPnP IGD port mapping for public browser links
 internal/transfer    transfer tracking and history
 internal/settings    preferences
 internal/engine      runs the services, exposes state to the UI
-ui/                  GOX app shell, navigation and dialogs
-ui/internal/         Send, Receive, history, sync, preferences and shared components
+ui/                  GOX app shell and platform integration
+ui/internal/         screens, navigation, dialogs and shared components
 assets/              icon (SVG sources + PNGs), Android icon layers, Inter font
 ```
 
 ## Security notes
 
 - Nearby transfers use HTTPS with a per-device self-signed certificate, as LocalSend does.
-- Internet transfers are end-to-end encrypted by the Magic Wormhole protocol; relays
-  never see the content.
+- **Internet → People who have EasySend** uses Magic Wormhole codes and end-to-end encryption.
+- **Internet → Anyone with a browser** uses the same **Anywhere** link and
+  access settings as **Link & QR**.
 - **Same Wi-Fi** links use plain HTTP. A PIN restricts access but does not encrypt traffic.
 - **Anywhere** links use `https://easysend-relay.giode.dev` to serve the download page
   and secure WebSockets to connect the browser to the sender. Files travel directly

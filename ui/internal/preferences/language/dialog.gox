@@ -1,0 +1,63 @@
+package language
+
+import (
+	"easysend/internal/settings"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/modal"
+	"easysend/ui/internal/view"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+	"github.com/xmhrnx/giode/v2/ui/components/sheet"
+)
+
+// languageListHeight caps the language list, in dp; it scrolls past it.
+const languageListHeight = 340
+
+// LanguageDialog lets the user pick the interface language from a list
+// of limited height that scrolls.
+type Dialog struct {
+	u           *view.Context
+	setLanguage func(string)
+	isOpen      bool
+	sheet       *sheet.Sheet
+	list        *scroll.Scroll
+	rows        []*giode.PressableElement // the system choice, then every language
+}
+
+func New(u *view.Context, setLanguage func(string)) *Dialog {
+	d := &Dialog{u: u, setLanguage: setLanguage}
+	names := languageOptions()
+	for i, name := range names {
+		code := languageCode(i)
+		d.rows = append(d.rows, <giode.Pressable content={func(ps giode.PressState) giode.Element { return <d.row name={name} code={code} ps={ps} /> }} />.
+			Label(name).OnClick(func(giode.ClickEvent) { d.choose(code) }))
+	}
+	d.list = <giode.Scroll content={d.content} style={design.ScrollStyles} />
+	d.sheet = <modal.New open={&d.isOpen} title={design.Tr("Language")} body={func() giode.Element {
+		          return <box style={giode.Styles{Width: -1, Height: languageListHeight, MaxHeight: languageListHeight}}>{d.list}</box>
+	          }} footer={nil} />
+	return d
+}
+
+func (d *Dialog) Open() { d.isOpen = true }
+
+func (d *Dialog) choose(code string) {
+	d.isOpen = false
+	d.u.UpdateSettings(func(s *settings.Settings) { s.Language = code })
+	d.setLanguage(code)
+}
+
+func (d *Dialog) content() giode.Element {
+	rows := make([]giode.Element, len(d.rows))
+	for i, r := range d.rows {
+		rows[i] = r
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 2}}>{...rows}</stack>
+}
+
+func (d *Dialog) Layout(gtx layout.Context) layout.Dimensions { return d.sheet.Layout(gtx) }
+
+// Name is the picker's name for a saved language code.
+func Name(code string) string { return languageOptions()[languageIndex(code)] }

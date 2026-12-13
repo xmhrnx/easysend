@@ -1,0 +1,13 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/preferences/section"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *Screen) sendingCard() giode.Element {
+	return <section.Card title={design.Tr("Sending")} iconName="send">
+		       <section.Row title={design.Tr("Clear the list after sending")} desc={design.Tr("Once files are delivered, take them off the list so the next send starts fresh.")}>{s.clearSent}</section.Row>
+	       </section.Card>
+}

@@ -1,0 +1,60 @@
+package internet
+
+import (
+	"easysend/internal/transfer"
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/design/button"
+	"easysend/ui/internal/design/status"
+	"easysend/ui/internal/qr"
+	"easysend/ui/internal/send/selection"
+
+	"gioui.org/layout"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/iconbutton"
+)
+
+// Card shows the code of an internet transfer, with a QR code
+// Magic Wormhole apps scan.
+type Card struct {
+	u          *selection.Model
+	t          transfer.Transfer
+	copy, link *giode.ButtonElement
+	cancel     *iconbutton.Button
+}
+
+func CardFor(u *selection.Model, t transfer.Transfer) *Card {
+	c := giode.Keyed(design.Scope("code"), t.ID, func() *Card {
+		c := &Card{u: u}
+		c.copy = <button.Soft iconName="copy" onClick={func() { u.Copy(c.t.Code, design.Tr("Code")) }}>{design.Tr("Copy code")}</button.Soft>
+		c.link = <button.Soft iconName="link" onClick={func() { u.Copy(c.url(), design.Tr("Link")) }}>{design.Tr("Copy link")}</button.Soft>
+		c.cancel = <button.Icon name="x" onClick={func() { u.Engine.Transfers.Cancel(c.t.ID) }}>{design.Tr("Cancel")}</button.Icon>
+		return c
+	})
+	c.t = t
+	return c
+}
+
+func (c *Card) url() string { return "wormhole-transfer:" + c.t.Code }
+
+func (c *Card) Layout(gtx layout.Context) layout.Dimensions {
+	t := c.t
+	kids := []giode.Element{<text style={design.Muted}>{status.Text(t)}</text>}
+	if !t.Status.Finished() {
+		if t.Code == "" {
+			kids = append(kids, <qr.Loading />, c.cancel)
+		} else {
+			kids = append(kids, <qr.View app={c.u.App} text={c.url()} size={150} />,
+				<text style={giode.Styles{FontFamily: design.FontDisplay, FontSize: 19, FontWeight: giode.FontWeightBold, Color: "theme.primary"}}>{t.Code}</text>.Selectable("code-"+t.ID),
+				<row style={giode.Styles{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapWrap, Justify: giode.JustifyCenter}}>
+					{c.copy}
+					{c.link}
+					{c.cancel}
+				</row>,
+				<text style={design.Small}>{design.Tr("They enter it in EasySend → Receive, the wormhole command or any Magic Wormhole app.")}</text>)
+		}
+	}
+	if t.Status == transfer.Active {
+		kids = append(kids, <design.ProgressBar v={t.Progress()} />)
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapWrap, Justify: giode.JustifyCenter}}>{...kids}</stack>.Layout(gtx)
+}
