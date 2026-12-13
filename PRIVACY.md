@@ -1,6 +1,6 @@
 # EasySend privacy policy
 
-_Effective 9 November 2026_
+_Effective 13 December 2026_
 
 EasySend sends files, folders and text between your devices and to other people. It is
 built to keep what you send between you and the people you send it to. It has no
@@ -33,6 +33,32 @@ Visible to nearby devices.
 Files and text go directly from one device to the other over your local network,
 encrypted with HTTPS. They don't pass through any server.
 
+## Syncing folders
+
+You choose a folder and invite a device on your local network. The invitation includes
+your device name and the folder name. The recipient must accept the invitation, even
+if they automatically accept ordinary transfers. EasySend uses device certificates
+to verify that each device has permission to sync that folder.
+
+While EasySend is running, paired devices exchange files and a folder index directly
+over HTTPS. Folder sync uses neither Cloudflare nor the Magic Wormhole servers.
+Each device keeps a local copy of the index, including relative file paths, sizes,
+modification times, content hashes, records of deletions and the device ID associated
+with each change. Each device also stores the folder's local path, the names,
+certificate fingerprints and last known network addresses of paired devices, and a
+record of which file versions they last shared.
+
+**Changes and deletions sync automatically.** A file added later can be shared without
+another prompt. Deleting a file can remove it from the other devices. If two devices
+edit a file independently, EasySend keeps the later edit under the original name and
+syncs the other version as a conflict copy. If an edit conflicts with a deletion,
+EasySend keeps the edited file.
+
+You can disconnect one device or choose **Stop syncing** for the entire folder.
+Stopping sync for the folder removes its sync settings and index from this device.
+Files already copied stay on each device. Other devices can continue syncing with
+each other.
+
 ## Sending over the internet with a code
 
 Internet transfers use the Magic Wormhole protocol. The two devices meet through a
@@ -47,22 +73,32 @@ and how much data is transferred.
 
 ## Sharing with a link or QR code
 
-A link is served by EasySend on your own device. Anyone who has the link (and the PIN,
-if you set one) can open it and download what you shared, until you stop sharing or the
-link expires. These pages use plain HTTP, so on a shared network others could observe
-the transfer: use a PIN and an expiry for anything sensitive, or an internet code.
+When you select items in **Link & QR**, EasySend creates a browser link automatically.
+Anyone with the link and any required PIN can download the shared items until you stop
+sharing, the link expires or the download limit is reached. Switching tabs leaves the
+link active. Choose **Stop sharing** to revoke it.
 
-A link set to **Anywhere** works from other networks. While you have a link, your device
-keeps a connection to EasySend's relay, a Cloudflare Worker run by the developer
-(`easysend-relay.zahiroddinimehran.workers.dev`). When someone opens the link, the relay
-gives their browser the download page and passes a few messages between the browser and
-your device so the two can connect directly (WebRTC). The files then go straight from
-your device to their browser, encrypted; they never pass through the relay or Cloudflare.
-To find a direct route, both sides ask public STUN servers (Cloudflare's and Google's)
-for their own public address. The relay keeps a random ID for your device and a hash of
-its secret, nothing else. Cloudflare sees that a browser opened the link and the
-connection messages (network addresses), not the files. Only your shared files can be
-requested over the connection, never anything else on your device.
+**Same Wi-Fi** links open directly on your device over plain HTTP. Someone who can
+observe traffic on that network could see the files and PIN. A PIN controls access
+but does not encrypt the connection. For sensitive transfers, use an Internet code
+or an Anywhere link.
+
+**The relay connection starts automatically**, even when Same Wi-Fi is selected.
+To make an Anywhere link available, EasySend connects over a secure WebSocket (WSS)
+to a Cloudflare Worker run by the developer
+(`easysend-relay.zahiroddinimehran.workers.dev`). EasySend generates a random device
+ID and secret, saves them on your device and sends them to the relay over WSS.
+The relay stores a hash of the secret against the ID to recognize your device on
+later connections. A link can expire while the relay connection stays open.
+EasySend disconnects when you remove the last browser share or quit the app.
+
+**Anywhere** links work across networks. The relay serves the download page over
+HTTPS. The browser and EasySend exchange connection details through the relay over
+WSS. Both may contact Cloudflare's and Google's STUN servers to learn their public
+network addresses. Cloudflare can see the IP addresses, the requested URL (including
+the device ID and share token) and the connection details. The browser sends any PIN
+directly to your device over an encrypted WebRTC connection. The shared files travel
+over that same direct connection and never pass through the relay or Cloudflare.
 
 When "Receive from a browser" is on, anyone with its link can upload files and text to
 your device.
@@ -106,9 +142,11 @@ privacy policies apply. Tips unlock nothing in the app.
 
 EasySend asks only for what it uses:
 
-- **Local network** access, to find and exchange files with nearby devices.
+- **Local network** access, to find nearby devices, transfer files and sync folders.
 - **Notifications**, to tell you when something arrives (optional).
-- **Files**: only the files you choose to send, and the folder received files go to.
+- **Files** access covers the items you send, where you save received files and the
+  folders you choose to sync. EasySend can read, create, update and delete files in
+  synced folders.
 - On desktops, **start at login**, only if you turn it on.
 
 ## Children
