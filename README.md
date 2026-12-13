@@ -16,7 +16,7 @@ for Windows, macOS, Linux, Android and iOS.
 | --- | --- | --- |
 | **Nearby** | Devices on the same network find each other automatically (multicast + subnet scan, or add by IP). Transfers go directly over HTTPS. | Other EasySend devices **and the LocalSend apps** (LocalSend protocol v2) |
 | **Internet** | Create a short code like `7-crossover-clockwork`. The other side types it in; devices connect peer-to-peer, through a relay only when they can't. End-to-end encrypted (SPAKE2). | Other EasySend devices **and every Magic Wormhole client** (`wormhole` CLI, Warp, Wormhole for Android, …) |
-| **Link & QR** | A link and QR code anyone opens in a browser to download — no app needed. Optional expiry, download limit and PIN. With UPnP on (or your own public URL / tunnel), links work from the internet too. | Any browser |
+| **Link & QR** | Share a browser download link or QR code with an optional expiry, download limit and PIN. Choose **Same Wi-Fi** for local downloads or **Anywhere** for other networks. | Any browser |
 
 Receiving works the same way in reverse: accept nearby requests (or auto-accept from
 favorites), type a wormhole code, or turn on **Receive from a browser** and let people
@@ -92,15 +92,15 @@ assets/              icon (SVG sources + PNGs), Android icon layers, Inter font
 - Nearby transfers use HTTPS with a per-device self-signed certificate, as LocalSend does.
 - Internet transfers are end-to-end encrypted by the Magic Wormhole protocol; relays
   never see the content.
-- Browser links are plain HTTP (browsers would warn on a self-signed certificate). Links
-  carry an unguessable token; add a PIN and an expiry for anything sensitive, especially
-  when they're reachable from the internet. For public links over HTTPS, put EasySend
-  behind your own domain or tunnel and set **Settings → Public address**.
+- **Same Wi-Fi** links use plain HTTP. A PIN restricts access but does not encrypt traffic.
+- **Anywhere** links use `https://easysend-relay.giode.dev` to serve the download page
+  and secure WebSockets to connect the browser to the sender. Files travel directly
+  over encrypted WebRTC.
 
 ## Known limits
 
-- Public browser links need a router with UPnP and a public IP (not carrier-grade NAT);
-  otherwise use an internet code, or a tunnel with the public address setting.
+- **Anywhere** downloads need a direct WebRTC connection. If the network blocks it,
+  use an Internet code instead.
 - iOS device builds need App IDs for the app and its share extension, the App Group
   `group.app.easysend` on both, and the extension's profile in `ios.share_profile`.
 - The tray needs a status-notifier host on Linux (KDE; GNOME with the AppIndicator
@@ -114,7 +114,7 @@ Settings has a **Help & support** card (and the desktop tray menu has the same e
 built on Giode's `support` package. The settings live in `ui/support.go`.
 
 - **Report a problem** opens a form whose reports become issues in xmhrnx/easysend,
-  through Giode's support relay at `giode-support.zahiroddinimehran.workers.dev` (a
+  through Giode's support relay at `https://support.giode.dev/report` (a
   Cloudflare Worker, `support/relay` in the Giode repository, with `"easysend"` mapped to
   `"xmhrnx/easysend"` in its `APPS`), so users need no GitHub account. The address is
   `reportURL` in `ui/support.go`. Reports can include the last crash, which `crash.Init`

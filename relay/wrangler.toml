@@ -1,9 +1,10 @@
-# EasySend's relay: lets people elsewhere download what someone shares,
-# streamed live from the sender's device. Nothing is stored.
+# EasySend's relay connects browsers to senders for direct WebRTC downloads.
 name = "easysend-relay"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
+# Keep existing releases and links working on the original hostname.
 workers_dev = true
+routes = [{ pattern = "easysend-relay.giode.dev", custom_domain = true }]
 
 [[durable_objects.bindings]]
 name = "DEVICE"

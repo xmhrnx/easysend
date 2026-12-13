@@ -1,6 +1,6 @@
 # EasySend privacy policy
 
-_Effective 13 December 2026_
+_Effective 14 December 2026_
 
 EasySend sends files, folders and text between your devices and to other people. It is
 built to keep what you send between you and the people you send it to. It has no
@@ -85,9 +85,9 @@ or an Anywhere link.
 
 **The relay connection starts automatically**, even when Same Wi-Fi is selected.
 To make an Anywhere link available, EasySend connects over a secure WebSocket (WSS)
-to a Cloudflare Worker run by the developer
-(`easysend-relay.zahiroddinimehran.workers.dev`). EasySend generates a random device
-ID and secret, saves them on your device and sends them to the relay over WSS.
+to a Cloudflare Worker run by the developer at `easysend-relay.giode.dev`.
+EasySend generates a random device ID and secret, saves them on your device and
+sends them to the relay over WSS.
 The relay stores a hash of the secret against the ID to recognize your device on
 later connections. A link can expire while the relay connection stays open.
 EasySend disconnects when you remove the last browser share or quit the app.
@@ -109,9 +109,10 @@ then accepts connections on that port from the internet.
 
 ## Reporting a problem
 
-If you use Report a problem, what you write is sent to a relay server run by the
-developer on Cloudflare, which posts it as an issue in EasySend's **public** GitHub
-repository (github.com/xmhrnx/easysend). A report contains:
+If you use Report a problem, EasySend sends your report to
+`https://support.giode.dev/report`. The developer runs this service on Cloudflare.
+It posts the report as an issue in EasySend's **public** GitHub repository
+(github.com/xmhrnx/easysend). A report contains:
 
 - the summary and details you type;
 - if you leave them ticked: the app version and build, your operating system and its

@@ -18,7 +18,7 @@ import (
 // to xmhrnx/easysend in its APPS). With reportURL empty the Report button
 // stays hidden.
 const (
-	reportURL = "https://giode-support.zahiroddinimehran.workers.dev/report"
+	reportURL = "https://support.giode.dev/report"
 	reportApp = "easysend"
 	donateURL = "https://ko-fi.com/xmhrnx"
 	// privacyURL is the privacy policy (PRIVACY.md), linked from Settings

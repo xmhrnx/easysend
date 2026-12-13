@@ -11,7 +11,7 @@ import (
 
 // relayBase is EasySend's relay; EASYSEND_RELAY points elsewhere (tests,
 // a local relay).
-const relayBase = "https://easysend-relay.zahiroddinimehran.workers.dev"
+const relayBase = "https://easysend-relay.giode.dev"
 
 func relayAddress() string {
 	if v := os.Getenv("EASYSEND_RELAY"); v != "" {
