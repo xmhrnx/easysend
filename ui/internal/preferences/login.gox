@@ -1,0 +1,55 @@
+package preferences
+
+import (
+	"easysend/ui/internal/design"
+	"easysend/ui/internal/preferences/section"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
+)
+
+// loginSwitch reads the system login item when Settings opens or regains
+// focus. In the Mac sandbox each read calls SMAppService synchronously.
+type loginSwitch struct {
+	*toggle.Switch
+	read func() bool
+	post func(func())
+
+	visible, focused bool
+	revision         uint64
+}
+
+func newLoginSwitch(u *Actions) *loginSwitch {
+	l := &loginSwitch{read: u.App.LaunchAtLogin, post: u.App.Post}
+	l.Switch = <section.ToggleField on={false} onChange={func(on bool) {
+		           if err := u.App.SetLaunchAtLogin(on); err != nil {
+			           u.Toast(giode.ToastError, design.Tr("Couldn't change start at login: {error}", "error", err.Error()))
+		           }
+		           // Registration may still require approval in System Settings.
+		           l.refresh()
+	           }} />
+	return l
+}
+
+func (l *loginSwitch) update(visible, focused bool) {
+	if visible && (!l.visible || focused && !l.focused) {
+		l.refresh()
+	}
+	l.visible, l.focused = visible, focused
+}
+
+func (l *loginSwitch) refresh() {
+	l.revision++
+	revision := l.revision
+	l.Disabled(true)
+	go func() {
+		on := l.read()
+		l.post(func() {
+			// A response from an earlier visit must not overwrite a newer one.
+			if revision == l.revision {
+				l.SetChecked(on)
+				l.Disabled(false)
+			}
+		})
+	}()
+}

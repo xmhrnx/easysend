@@ -23,6 +23,7 @@ type Screen struct {
 	u      *Actions
 	scroll *scroll.Scroll
 
+	canDonate      bool
 	report, donate *giode.ButtonElement
 	copyLog        *giode.ButtonElement
 	privacy        *giode.ButtonElement
@@ -41,7 +42,8 @@ type Screen struct {
 	clearSent  *toggle.Switch
 	background *toggle.Switch
 
-	login, minTray, closeTray, hidden *toggle.Switch
+	login                      *loginSwitch
+	minTray, closeTray, hidden *toggle.Switch
 
 	discoverable, upnp *toggle.Switch
 	publicURL          *input.Input
@@ -96,12 +98,7 @@ func New(u *Actions) *Screen {
 	s.clearSent = <section.ToggleField on={!cur.KeepAfterSend} onChange={func(on bool) { update(func(st *settings.Settings) { st.KeepAfterSend = !on }) }} />
 	s.background = <section.ToggleField on={!cur.NoBackground} onChange={func(on bool) { update(func(st *settings.Settings) { st.NoBackground = !on }) }} />
 
-	s.login = <section.ToggleField on={u.App.LaunchAtLogin()} onChange={func(on bool) {
-		          if err := u.App.SetLaunchAtLogin(on); err != nil {
-			          u.Toast(giode.ToastError, design.Tr("Couldn't change start at login: {error}", "error", err.Error()))
-			          s.login.SetChecked(u.App.LaunchAtLogin())
-		          }
-	          }} />
+	s.login = <newLoginSwitch u={u} />
 	s.minTray = <section.ToggleField on={cur.MinimizeToTray} onChange={func(on bool) {
 		            update(func(st *settings.Settings) { st.MinimizeToTray = on })
 		            u.App.SetMinimizeToTray(on)
@@ -118,6 +115,9 @@ func New(u *Actions) *Screen {
 	s.rendezvous = <section.Field placeholder={design.Tr("Default ({host})", "host", "relay.magic-wormhole.io")} value={cur.RendezvousURL} save={func(v string) { update(func(st *settings.Settings) { st.RendezvousURL = v }) }} />
 	s.relay = <section.Field placeholder={design.Tr("Default ({host})", "host", "transit.magic-wormhole.io")} value={cur.TransitRelay} save={func(v string) { update(func(st *settings.Settings) { st.TransitRelay = v }) }} />
 
+	// CanDonate checks the App Store receipt on macOS. The install stays
+	// the same while scrolling, so check only when building the screen.
+	s.canDonate = u.Help.CanDonate()
 	s.report = <button.Soft iconName="report" onClick={u.Help.Report}>{design.Tr("Report…")}</button.Soft>
 	s.donate = <button.Primary iconName="heart" onClick={u.Help.Donate}>{design.Tr("Donate")}</button.Primary>
 	s.copyLog = <button.Soft iconName="copy" onClick={func() {

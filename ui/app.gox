@@ -128,6 +128,7 @@ func (u *UI) ApplyTheme() {
 }
 
 func (u *UI) page() giode.Element {
+	u.settings.SetVisible(u.nav.Current == navigation.Settings)
 	switch u.nav.Current {
 	case navigation.Receive:
 		return u.receive

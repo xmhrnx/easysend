@@ -1,23 +1,23 @@
 package preferences
 
 import (
-	"easysend/internal/settings"
 	"easysend/ui/internal/design"
-	"easysend/ui/internal/preferences/language"
 	"easysend/ui/platform"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (s *Screen) syncSwitches(cur settings.Settings) {
-	s.discoverable.SetChecked(cur.Discoverable)
-	s.login.SetChecked(s.u.App.LaunchAtLogin())
+// SetVisible tracks navigation and window focus independently of scroll layout.
+func (s *Screen) SetVisible(visible bool) {
+	if platform.IsDesktop {
+		s.login.update(visible, s.u.App.Focused())
+	}
 }
 
 func (s *Screen) content() giode.Element {
 	cur := s.u.Engine.Settings.Get()
-	s.syncSwitches(cur)
-	s.language.Label(language.Name(cur.Language))
+	s.discoverable.SetChecked(cur.Discoverable)
+	s.accent.selected = cur.Accent
 
 	body := []giode.Element{
 		<s.profileCard />,

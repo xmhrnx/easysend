@@ -10,16 +10,16 @@ import (
 
 // accentPicker shows the accent colors as swatches.
 type accentPicker struct {
-	u      *Actions
-	swatch []*giode.PressableElement
+	selected int
+	swatch   []*giode.PressableElement
 }
 
 func newAccentPicker(u *Actions) *accentPicker {
-	a := &accentPicker{u: u}
+	a := &accentPicker{}
 	for i, ac := range accents {
 		p := <giode.Pressable
 			     content={func(ps giode.PressState) giode.Element {
-				     selected := u.Engine.Settings.Get().Accent == i
+				     selected := a.selected == i
 				     ring := "transparent"
 				     if selected {
 					     ring = "theme.text"

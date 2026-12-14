@@ -13,7 +13,7 @@ func (s *Screen) supportCard() giode.Element {
 	if s.u.CanReport {
 		rows = append(rows, <section.Row title={design.Tr("Report a problem")} desc={design.Tr("Something not working? Tell us — no account needed.")}>{s.report}</section.Row>)
 	}
-	if s.u.Help.CanDonate() {
+	if s.canDonate {
 		rows = append(rows, <section.Row title={design.Tr("Support EasySend")} desc={s.u.DonateText}>{s.donate}</section.Row>)
 	}
 	// The log a report would attach, for pasting anywhere: addresses,
