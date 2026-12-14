@@ -73,5 +73,6 @@ func (r *transferRow) Layout(gtx layout.Context) layout.Dimensions {
 	if t.Text != "" {
 		rows = append(rows, <design.MessageField key={"transfer-" + t.ID}>{t.Text}</design.MessageField>)
 	}
-	return <design.Card style={giode.Styles{Gap: 7, Padding: giode.UniformInset(11)}}>{...rows}</design.Card>.Layout(gtx)
+	view := <design.Card style={giode.Styles{Gap: 7, Padding: giode.UniformInset(11)}}>{...rows}</design.Card>
+	return view.Layout(gtx)
 }

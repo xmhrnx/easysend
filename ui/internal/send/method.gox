@@ -26,33 +26,38 @@ func newMethodSelector(change func(method)) *methodSelector {
 	for i, label := range []string{design.Tr("Nearby"), design.Tr("Internet"), design.Tr("Link & QR")} {
 		name := []string{"wifi", "globe", "qr"}[i]
 		pick := method(i)
-		tab := <giode.Pressable content={func(ps giode.PressState) giode.Element {
-			       fg, bg := "theme.muted", "transparent"
-			       if ps.Hovered {
-				       fg = "theme.text"
-			       }
-			       if pick == m.selected {
-				       fg, bg = "theme.text", "theme.surface"
-			       }
-			       st := giode.Styles{Width: -1, Padding: giode.SymmetricInset(3, 9), Background: bg,
-				       BorderRadius: 9, Gap: 7, Justify: giode.JustifyCenter, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}
-			       if pick == m.selected {
-				       st.Background = design.Surface3
-				       st.BorderWidth = 1
-				       st.BorderColor = "theme.border"
-			       }
-			       var parts []giode.Element
-			       if !giode.Compact() {
-				       parts = append(parts, <design.Icon name={name} size={16} color={fg} />)
-			       }
-			       parts = append(parts, <text style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 13, Color: fg, TextAlign: giode.TextAlignCenter}}>{label}</text>)
-			       return <row style={st}>{...parts}</row>
-		       }} style={giode.Styles{FlexGrow: 1, Width: 0}} />.Label(label).OnClick(func(giode.ClickEvent) {
-			if pick != m.selected {
-				m.selected = pick
-				change(pick)
-			}
-		})
+		tab := <giode.Pressable
+			       content={func(ps giode.PressState) giode.Element {
+				       fg, bg := "theme.muted", "transparent"
+				       if ps.Hovered {
+					       fg = "theme.text"
+				       }
+				       if pick == m.selected {
+					       fg, bg = "theme.text", "theme.surface"
+				       }
+				       st := giode.Styles{Width: -1, Padding: giode.SymmetricInset(3, 9), Background: bg,
+					       BorderRadius: 9, Gap: 7, Justify: giode.JustifyCenter, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}
+				       if pick == m.selected {
+					       st.Background = design.Surface3
+					       st.BorderWidth = 1
+					       st.BorderColor = "theme.border"
+				       }
+				       var parts []giode.Element
+				       if !giode.Compact() {
+					       parts = append(parts, <design.Icon name={name} size={16} color={fg} />)
+				       }
+				       parts = append(parts, <text style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightSemiBold, FontSize: 13, Color: fg, TextAlign: giode.TextAlignCenter}}>{label}</text>)
+				       return <row style={st}>{...parts}</row>
+			       }}
+			       style={giode.Styles{FlexGrow: 1, Width: 0}}
+			       label={label}
+			       onClick={func(giode.ClickEvent) {
+				       if pick != m.selected {
+					       m.selected = pick
+					       change(pick)
+				       }
+			       }}
+		       />
 		m.tabs = append(m.tabs, tab)
 	}
 	return m
@@ -66,5 +71,6 @@ func (m *methodSelector) Layout(gtx layout.Context) layout.Dimensions {
 		}
 		children = append(children, t)
 	}
-	return <row style={giode.Styles{Width: -1, Gap: 5, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...children}</row>.Layout(gtx)
+	view := <row style={giode.Styles{Width: -1, Gap: 5, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>{...children}</row>
+	return view.Layout(gtx)
 }

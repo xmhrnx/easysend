@@ -26,8 +26,12 @@ type Address struct {
 
 func NewAddress(u *selection.Model) *Address {
 	d := &Address{u: u}
-	d.addr = <giode.Input.Text placeholder={design.Tr("{address} or {address_port}", "address", "192.168.1.20", "address_port", "192.168.1.20:53317")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}} />.
-		Keyboard(giode.KeyboardURL).Submit(func(string) { d.submit() })
+	d.addr = <giode.Input.Text
+		         placeholder={design.Tr("{address} or {address_port}", "address", "192.168.1.20", "address_port", "192.168.1.20:53317")}
+		         style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}}
+		         keyboard={giode.KeyboardURL}
+		         submit={func(string) { d.submit() }}
+	         />
 	d.add = <modal.Primary iconName="plus" onClick={d.submit}>{design.Tr("Connect")}</modal.Primary>
 	d.cancel = <modal.Secondary onClick={func() { d.isOpen = false }}>{design.Tr("Cancel")}</modal.Secondary>
 	d.sheet = <modal.New open={&d.isOpen} title={design.Tr("Add a device")} body={d.content} footer={func() giode.Element {

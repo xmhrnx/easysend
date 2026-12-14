@@ -20,9 +20,17 @@ type card struct {
 
 func newCard(u *selection.Model) *card {
 	c := &card{u: u}
-	c.press = <giode.Pressable content={c.content} />.OnClick(func(giode.ClickEvent) { u.SendTo(c.peer) })
-	c.star = <giode.IconButton icon={<design.Icon name="star" size={18} color="theme.muted" />} style={giode.Styles{BorderRadius: 10}} />.Variant(giode.IconButtonGhost).
-		Label(design.Tr("Favorite")).OnClick(func() { u.Engine.SetFavorite(c.peer.Device, !c.peer.Favorite) })
+	c.press = <giode.Pressable
+		          content={c.content}
+		          onClick={func(giode.ClickEvent) { u.SendTo(c.peer) }}
+	          />
+	c.star = <giode.IconButton
+		         icon={<design.Icon name="star" size={18} color="theme.muted" />}
+		         style={giode.Styles{BorderRadius: 10}}
+		         variant={giode.IconButtonGhost}
+		         label={design.Tr("Favorite")}
+		         onClick={func() { u.Engine.SetFavorite(c.peer.Device, !c.peer.Favorite) }}
+	         />
 	return c
 }
 

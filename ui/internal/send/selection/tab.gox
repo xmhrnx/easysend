@@ -1,0 +1,27 @@
+package selection
+
+import (
+	"easysend/ui/internal/design"
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (p *Panel) groupTab(i int, ps giode.PressState) giode.Element {
+	border, fg, bg := "theme.border", "theme.muted", "transparent"
+	switch {
+	case i == p.u.group:
+		border, fg = "theme.primary", "theme.primary"
+	case ps.Pressed:
+		bg, fg = design.Pressed, "theme.text"
+	case ps.Hovered:
+		fg = "theme.text"
+	}
+	return <row style={giode.Styles{
+		       Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(12, 6), BorderRadius: 99,
+		       BorderWidth: 1, BorderColor: border, Background: bg,
+	       }}>
+		       <text style={giode.Styles{FontFamily: design.FontText, FontWeight: giode.FontWeightMedium, FontSize: 13, Color: fg}}>{groupName(i)}</text>
+		       <text style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.muted"}}>{strconv.Itoa(len(p.u.groupItems(i)))}</text>
+	       </row>
+}

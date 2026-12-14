@@ -66,7 +66,7 @@ func New(app *giode.App, eng *engine.Engine) *UI {
 		u.nav.Logo = img
 	}
 	u.nav.Engine, u.nav.TopInset = eng, u.topInset
-	u.toasts = <giode.Toaster />.Placement(giode.ToastTopCenter).Max(3)
+	u.toasts = <giode.Toaster placement={giode.ToastTopCenter} max={3} />
 	u.context = &view.Context{App: u.app, Engine: u.eng, Toast: u.toast, Copy: u.copy, UpdateSettings: u.updateSettings}
 	u.selection = &selection.Model{Context: u.context,
 		Show:    func() { u.Go(navigation.Send) },

@@ -24,8 +24,11 @@ type newFolderDialog struct {
 
 func newFolderForm(u *Model) *newFolderDialog {
 	d := &newFolderDialog{u: u}
-	d.name = <giode.Input.Text placeholder={design.Tr("Photos, Work, Notes…")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}} />.
-		Submit(func(string) { d.submit() })
+	d.name = <giode.Input.Text
+		         placeholder={design.Tr("Photos, Work, Notes…")}
+		         style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}}
+		         submit={func(string) { d.submit() }}
+	         />
 	d.create = <modal.Primary iconName="plus" onClick={d.submit}>{design.Tr("Create")}</modal.Primary>
 	d.cancel = <modal.Secondary onClick={func() { d.isOpen = false }}>{design.Tr("Cancel")}</modal.Secondary>
 	d.sheet = <modal.New open={&d.isOpen} title={design.Tr("New synced folder")} body={d.content} footer={func() giode.Element {

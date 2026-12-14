@@ -38,8 +38,13 @@ func newWindowFrame(u *UI) *windowFrame {
 	if !platform.MacWindowControls {
 		return nil
 	}
-	return &windowFrame{bar: <giode.TitleBar window={u.app} title="" style={giode.Styles{Background: "transparent", Height: titleBarHeight}} />.
-		Variant(giode.TitleBarMac).NativeButtons()}
+	return &windowFrame{bar: <giode.TitleBar
+		                         window={u.app}
+		                         title=""
+		                         style={giode.Styles{Background: "transparent", Height: titleBarHeight}}
+		                         variant={giode.TitleBarMac}
+		                         nativeButtons={}
+	                         />}
 }
 
 func (f *windowFrame) Layout(gtx layout.Context) layout.Dimensions { return f.bar.Layout(gtx) }

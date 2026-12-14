@@ -24,7 +24,11 @@ type Compose struct {
 
 func NewCompose(u *selection.Model) *Compose {
 	d := &Compose{u: u}
-	d.text = <giode.Input.Text placeholder={design.Tr("Type a message, a link, a password…")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}} />.Lines(5, 12)
+	d.text = <giode.Input.Text
+		         placeholder={design.Tr("Type a message, a link, a password…")}
+		         style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}}
+		         lines={5, 12}
+	         />
 	d.add = <modal.Primary iconName="plus" onClick={d.submit}>{design.Tr("Add")}</modal.Primary>
 	d.cancel = <modal.Secondary onClick={func() { d.isOpen = false }}>{design.Tr("Cancel")}</modal.Secondary>
 	d.sheet = <modal.New open={&d.isOpen} title={design.Tr("Send text")} body={d.content} footer={func() giode.Element {

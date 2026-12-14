@@ -7,10 +7,14 @@ import (
 
 // Danger is an outlined button for destructive actions.
 func Danger(label, iconName string, onClick func()) *giode.ButtonElement {
-	b := <button style={giode.Styles{BorderColor: "theme.danger", Color: "theme.danger", BorderRadius: 9, FontSize: 13, Padding: giode.SymmetricInset(12, 8)}}>{label}</button>.
-		Variant(giode.VariantOutlined).OnClick(onClick)
+	var icon giode.Element
 	if iconName != "" {
-		b.Icon(<design.Icon name={iconName} size={16} color="" />)
+		icon = <design.Icon name={iconName} size={16} color="" />
 	}
-	return b
+	return <button
+		       icon={icon}
+		       variant={giode.VariantOutlined}
+		       onClick={onClick}
+		       style={giode.Styles{BorderColor: "theme.danger", Color: "theme.danger", BorderRadius: 9, FontSize: 13, Padding: giode.SymmetricInset(12, 8)}}
+	       >{label}</button>
 }

@@ -35,8 +35,12 @@ type PIN struct {
 
 func NewPIN(u *selection.Model) *PIN {
 	d := &PIN{u: u, sends: map[string]pendingSend{}, shown: map[string]bool{}}
-	d.input = <giode.Input.Text placeholder={design.Tr("PIN")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text", FontSize: 20}} />.
-		Keyboard(giode.KeyboardNumeric).Submit(func(string) { d.submit() })
+	d.input = <giode.Input.Text
+		          placeholder={design.Tr("PIN")}
+		          style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text", FontSize: 20}}
+		          keyboard={giode.KeyboardNumeric}
+		          submit={func(string) { d.submit() }}
+	          />
 	d.send = <modal.Primary iconName="send" onClick={d.submit}>{design.Tr("Send")}</modal.Primary>
 	d.cancel = <modal.Secondary onClick={func() { d.open = false }}>{design.Tr("Cancel")}</modal.Secondary>
 	d.sheet = <modal.New open={&d.open} title="" body={d.content} footer={func() giode.Element {

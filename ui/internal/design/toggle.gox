@@ -10,5 +10,5 @@ import (
 func NewSwitch(label string, st giode.Styles) *toggle.Switch {
 	st.Background = Surface3
 	st.BorderColor = Surface3
-	return <giode.Input.Switch label={label} style={st} />.KnobColor("theme.muted", "theme.primary")
+	return <giode.Input.Switch label={label} style={st} knobColor={"theme.muted", "theme.primary"} />
 }

@@ -21,12 +21,11 @@ type Screen struct {
 
 func New(u *Actions) *Screen {
 	a := &Screen{u: u}
-	a.filter = <segmented>
+	a.filter = <segmented styles={{Width: -1}}>
 		           <option>{design.Tr("All")}</option>
 		           <option>{design.Tr("Sent")}</option>
 		           <option>{design.Tr("Received")}</option>
 	           </segmented>
-	a.filter.Styles(giode.Styles{Width: -1})
 	a.clear = <button.Soft iconName="trash" onClick={func() { giode.AfterLayout(u.Engine.Transfers.ClearFinished) }}>{design.Tr("Clear history")}</button.Soft>
 	a.scroll = <giode.Scroll content={a.content} style={design.ScrollStyles} />
 	return a

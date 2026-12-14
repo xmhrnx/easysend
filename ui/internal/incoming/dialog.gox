@@ -40,13 +40,17 @@ func New(u *folder.Model) *Dialog {
 	d.accept = <modal.Primary iconName="check" onClick={func() { d.answer(true) }}>{design.Tr("Accept")}</modal.Primary>
 	d.decline = <modal.Secondary onClick={func() { d.answer(false) }}>{design.Tr("Decline")}</modal.Secondary>
 	d.change = <button.Soft iconName="folder" onClick={d.pickRoot}>{design.Tr("Change…")}</button.Soft>
-	d.trust = <giode.Input.Checkbox label={design.Tr("Always accept from this device")} style={giode.Styles{Color: "theme.text", Background: "theme.primary", BorderColor: "theme.border"}} />.Outlined(true)
+	d.trust = <giode.Input.Checkbox
+		          label={design.Tr("Always accept from this device")}
+		          style={giode.Styles{Color: "theme.text", Background: "theme.primary", BorderColor: "theme.border"}}
+		          outlined
+	          />
 	d.sheet = <modal.New open={&d.open} title="" body={d.content} footer={func() giode.Element {
 		          return <modal.Actions>
 			                 {d.decline}
 			                 {d.accept}
 		                 </modal.Actions>
-	          }} />.Dismissible(false)
+	          }} dismissible={false} />
 	return d
 }
 

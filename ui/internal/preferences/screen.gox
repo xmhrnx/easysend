@@ -59,30 +59,33 @@ func New(u *Actions) *Screen {
 		         }
 	         }} />
 	s.language = <button.Soft iconName="globe" onClick={func() { s.dialog.Open() }}>{language.Name(cur.Language)}</button.Soft>
-	s.theme = <segmented>
+	s.theme = <segmented
+		          styles={{Width: -1}}
+		          setSelected={int(cur.Theme)}
+		          onChange={func(i int) {
+			          update(func(st *settings.Settings) { st.Theme = settings.Theme(i) })
+			          u.ApplyTheme()
+		          }}
+	          >
 		          <option>{design.Tr("System")}</option>
 		          <option>{design.Tr("Dark")}</option>
 		          <option>{design.Tr("Light")}</option>
-	          </segmented>.OnChange(func(i int) {
-		update(func(st *settings.Settings) { st.Theme = settings.Theme(i) })
-		u.ApplyTheme()
-	})
-	s.theme.SetSelected(int(cur.Theme))
-	s.theme.Styles(giode.Styles{Width: -1})
+	          </segmented>
 
 	s.folder = <button.Soft iconName="folder" onClick={s.pickFolder}>{design.Tr("Change…")}</button.Soft>
 	s.openFolder = <button.Soft iconName="external" onClick={u.openReceivedFolder}>{design.Tr("Open")}</button.Soft>
-	s.accept = <segmented>
+	s.accept = <segmented
+		           styles={{Width: -1}}
+		           setSelected={int(cur.AutoAccept)}
+		           onChange={func(i int) {
+			           update(func(st *settings.Settings) { st.AutoAccept = settings.AutoAccept(i) })
+		           }}
+	           >
 		           <option>{design.Tr("Ask")}</option>
 		           <option>{design.Tr("Favorites")}</option>
 		           <option>{design.Tr("Everyone")}</option>
-	           </segmented>.OnChange(func(i int) {
-		update(func(st *settings.Settings) { st.AutoAccept = settings.AutoAccept(i) })
-	})
-	s.accept.SetSelected(int(cur.AutoAccept))
-	s.accept.Styles(giode.Styles{Width: -1})
-	s.pin = <section.Field placeholder={design.Tr("PIN")} value={cur.PIN} save={func(v string) { update(func(st *settings.Settings) { st.PIN = v }) }} />
-	s.pin.Keyboard(giode.KeyboardNumeric)
+	           </segmented>
+	s.pin = <section.Field placeholder={design.Tr("PIN")} value={cur.PIN} keyboard={giode.KeyboardNumeric} save={func(v string) { update(func(st *settings.Settings) { st.PIN = v }) }} />
 	s.requirePIN = <section.ToggleField on={cur.RequirePIN} onChange={func(on bool) { update(func(st *settings.Settings) { st.RequirePIN = on }) }} />
 	s.notify = <section.ToggleField on={cur.Notifications} onChange={func(on bool) {
 		           update(func(st *settings.Settings) { st.Notifications = on })

@@ -138,5 +138,6 @@ func (c *Card) content() giode.Element {
 }
 
 func (c *Card) Layout(gtx layout.Context) layout.Dimensions {
-	return <c.content />.Layout(gtx)
+	view := <c.content />
+	return view.Layout(gtx)
 }

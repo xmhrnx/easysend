@@ -7,9 +7,13 @@ import (
 )
 
 func Field(placeholder, value string, save func(string)) *input.Input {
-	in := <giode.Input.Text placeholder={placeholder} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"}} />
-	in.SetText(value)
-	in.Submit(save)
-	in.OnBlur(func() { save(in.Text()) })
+	var in *input.Input
+	in = <giode.Input.Text
+		     setText={value}
+		     submit={save}
+		     onBlur={func() { save(in.Text()) }}
+		     placeholder={placeholder}
+		     style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"}}
+	     />
 	return in
 }

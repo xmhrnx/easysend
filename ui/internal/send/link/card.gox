@@ -49,7 +49,7 @@ func (c *Card) Layout(gtx layout.Context) layout.Dimensions {
 	var kids []giode.Element
 	if url != "" {
 		kids = append(kids, <qr.View app={c.u.App} text={url} size={150} />,
-			<text style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.text", TextAlign: giode.TextAlignCenter}}>{url}</text>.Selectable("url-"+c.View.Token))
+			<text selectable={"url-" + c.View.Token} style={giode.Styles{FontFamily: design.FontText, FontSize: 12, Color: "theme.text", TextAlign: giode.TextAlignCenter}}>{url}</text>)
 	} else {
 		kids = append(kids, <qr.Loading />, <text style={design.Small}>{design.Tr("Getting the link ready…")}</text>)
 	}
@@ -64,5 +64,6 @@ func (c *Card) Layout(gtx layout.Context) layout.Dimensions {
 	} else if len(c.View.OtherURLs) > 0 {
 		kids = append(kids, <design.LinkHelp urls={c.View.OtherURLs} key={"url-alt-" + c.View.Token} />)
 	}
-	return <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 7}}>{...kids}</stack>.Layout(gtx)
+	view := <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 7}}>{...kids}</stack>
+	return view.Layout(gtx)
 }

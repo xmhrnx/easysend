@@ -15,7 +15,7 @@ func LinkHelp(urls []string, key string) giode.Element {
 	if len(urls) > 0 {
 		kids = append(kids,
 			<text style={Small}>{Tr("Not opening? Check they're on the same Wi-Fi, or try:")}</text>,
-			<text style={giode.Styles{FontFamily: FontText, FontSize: 12, Color: "theme.muted"}}>{strings.Join(urls, "\n")}</text>.Selectable(key))
+			<text selectable={key} style={giode.Styles{FontFamily: FontText, FontSize: 12, Color: "theme.muted"}}>{strings.Join(urls, "\n")}</text>)
 	}
 	if platform.IsDesktop {
 		kids = append(kids, <text style={Small}>{Tr("Still not opening? Allow EasySend through this computer's firewall.")}</text>)

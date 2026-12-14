@@ -8,6 +8,11 @@ import (
 
 // Icon is a round ghost icon button.
 func Icon(name, label string, onClick func()) *iconbutton.Button {
-	return <giode.IconButton icon={<design.Icon name={name} size={18} color="theme.muted" />} style={giode.Styles{Color: "theme.text", BorderRadius: 10}} />.
-		Variant(giode.IconButtonGhost).Label(label).OnClick(onClick)
+	return <giode.IconButton
+		       icon={<design.Icon name={name} size={18} color="theme.muted" />}
+		       style={giode.Styles{Color: "theme.text", BorderRadius: 10}}
+		       variant={giode.IconButtonGhost}
+		       label={label}
+		       onClick={onClick}
+	       />
 }

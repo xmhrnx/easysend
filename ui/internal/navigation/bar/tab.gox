@@ -16,7 +16,7 @@ func (b *Bar) tab(e navigation.Entry) giode.Element {
 	}
 	ic := <design.Icon name={e.Icon} size={21} color={fg} />
 	if n := b.u.Badge(e.Screen); n > 0 {
-		ic = <giode.Badge text="" />.On(ic)
+		ic = <giode.Badge text="" on={ic} />
 	}
 	return <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 4, Padding: giode.SymmetricInset(0, 8)}}>
 		       <box style={giode.Styles{BorderWidth: 1, BorderColor: pill, BorderRadius: 99, Padding: giode.SymmetricInset(18, 4)}}>{ic}</box>

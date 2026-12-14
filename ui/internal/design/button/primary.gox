@@ -15,9 +15,14 @@ var PrimaryStyles = giode.Styles{
 
 // Primary creates an outlined accent button.
 func Primary(label, iconName string, onClick func()) *giode.ButtonElement {
-	b := <button style={PrimaryStyles}>{label}</button>.Variant(giode.VariantOutlined).OnClick(onClick)
+	var icon giode.Element
 	if iconName != "" {
-		b.Icon(<design.Icon name={iconName} size={17} color="" />)
+		icon = <design.Icon name={iconName} size={17} color="" />
 	}
-	return b
+	return <button
+		       icon={icon}
+		       variant={giode.VariantOutlined}
+		       onClick={onClick}
+		       style={PrimaryStyles}
+	       >{label}</button>
 }

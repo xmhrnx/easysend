@@ -19,7 +19,7 @@ type list struct {
 
 func newList(u *selection.Model) *list {
 	l := &list{u: u}
-	l.scroll = <giode.Scroll content={l.content} style={design.ScrollStyles} />.FitContent(true)
+	l.scroll = <giode.Scroll content={l.content} style={design.ScrollStyles} fitContent />
 	return l
 }
 

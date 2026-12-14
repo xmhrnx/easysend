@@ -34,7 +34,9 @@ func New(u *selection.Model) *Zone {
 
 func (d *Zone) Layout(gtx layout.Context) layout.Dimensions {
 	if giode.Compact() {
-		return <d.compact />.Layout(gtx)
+		view := <d.compact />
+		return view.Layout(gtx)
 	}
-	return <d.wide />.Layout(gtx)
+	view := <d.wide />
+	return view.Layout(gtx)
 }

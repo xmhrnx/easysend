@@ -42,11 +42,14 @@ func NewPanel(u *selection.Model) *Panel {
 	for _, c := range limitChoices {
 		lim = append(lim, design.Tr(c.label))
 	}
-	p.expiry = <giode.Input.Select style={sel} options={exp} />
-	p.expiry.SetSelected(1)
+	p.expiry = <giode.Input.Select style={sel} options={exp} setSelected={1} />
 	p.Limit = <giode.Input.Select style={sel} options={lim} />
 	p.lock = <design.NewSwitch label="" st={giode.Styles{}} />
-	p.pin = <giode.Input.Text placeholder={design.Tr("PIN")} style={giode.Styles{Width: 110, Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"}} />.Keyboard(giode.KeyboardNumeric)
+	p.pin = <giode.Input.Text
+		        placeholder={design.Tr("PIN")}
+		        style={giode.Styles{Width: 110, Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 10, Color: "theme.text"}}
+		        keyboard={giode.KeyboardNumeric}
+	        />
 	return p
 }
 

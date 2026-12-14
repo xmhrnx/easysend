@@ -27,18 +27,25 @@ type Screen struct {
 
 func New(u *history.Actions) *Screen {
 	r := &Screen{u: u, browser: <newBrowserDropCard u={u} />}
-	r.filter = <segmented>
+	r.filter = <segmented styles={{Width: -1, FontSize: 12}}>
 		           <option>{design.Tr("All")}</option>
 		           <option>{design.Tr("Files")}</option>
 		           <option>{design.Tr("Folder")}</option>
 		           <option>{design.Tr("Photos")}</option>
 		           <option>{design.Tr("Text")}</option>
-	           </segmented>.Styles(giode.Styles{Width: -1, FontSize: 12})
-	r.visible = <design.NewSwitch label={design.Tr("Visible to nearby devices")} st={giode.Styles{Color: "theme.text"}} />.OnChange(func(on bool) {
-		u.UpdateSettings(func(s *settings.Settings) { s.Discoverable = on })
-	})
-	r.code = <giode.Input.Text placeholder={design.Tr("e.g. 7-crossover-clockwork")} style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}} />.
-		Submit(func(string) { r.start() })
+	           </segmented>
+	r.visible = <design.NewSwitch
+		            label={design.Tr("Visible to nearby devices")}
+		            st={giode.Styles{Color: "theme.text"}}
+		            onChange={func(on bool) {
+			            u.UpdateSettings(func(s *settings.Settings) { s.Discoverable = on })
+		            }}
+	            />
+	r.code = <giode.Input.Text
+		         placeholder={design.Tr("e.g. 7-crossover-clockwork")}
+		         style={giode.Styles{Background: design.Surface2, BorderColor: "theme.border", BorderRadius: 12, Color: "theme.text"}}
+		         submit={func(string) { r.start() }}
+	         />
 	r.receive = <button.Primary iconName="download" onClick={r.start}>{design.Tr("Receive")}</button.Primary>
 	r.scroll = <giode.Scroll content={r.content} style={design.ScrollStyles} />
 	return r

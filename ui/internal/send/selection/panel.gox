@@ -21,10 +21,15 @@ func NewPanel(u *Model) *Panel {
 	small := giode.Styles{Color: "theme.muted", Background: design.Surface3, BorderRadius: 10, FontSize: 13, Padding: giode.SymmetricInset(12, 6)}
 	p := &Panel{
 		u:        u,
-		clear:    <button style={small}>{design.Tr("Clear")}</button>.Variant(giode.VariantGhost).OnClick(u.clearItems),
-		newGroup: <button style={small}>{design.Tr("New group")}</button>.Variant(giode.VariantGhost).Icon(<design.Icon name="plus" size={15} color="" />).OnClick(u.newGroup),
+		clear:    <button variant={giode.VariantGhost} onClick={u.clearItems} style={small}>{design.Tr("Clear")}</button>,
+		newGroup: <button
+			          variant={giode.VariantGhost}
+			          icon={<design.Icon name="plus" size={15} color="" />}
+			          onClick={u.newGroup}
+			          style={small}
+		          >{design.Tr("New group")}</button>,
 	}
-	p.list = <giode.Scroll content={p.content} style={design.ScrollStyles} />.FitContent(true)
+	p.list = <giode.Scroll content={p.content} style={design.ScrollStyles} fitContent />
 	return p
 }
 

@@ -19,7 +19,13 @@ func newAction(label, iconName string, primary bool, onClick func()) *action {
 	} else {
 		a.button = <button.Soft iconName={iconName} onClick={onClick}>{label}</button.Soft>
 	}
-	a.tile = <giode.Pressable content={func(ps giode.PressState) giode.Element { return <tile a={a} primary={primary} ps={ps} /> }} style={giode.Styles{FlexGrow: 1}} />.
-		Label(label).OnClick(func(giode.ClickEvent) { onClick() })
+	a.tile = <giode.Pressable
+		         label={label}
+		         onClick={func(giode.ClickEvent) { onClick() }}
+		         style={{FlexGrow: 1}}
+		         content={func(ps giode.PressState) giode.Element {
+			         return <tile a={a} primary={primary} ps={ps} />
+		         }}
+	         />
 	return a
 }

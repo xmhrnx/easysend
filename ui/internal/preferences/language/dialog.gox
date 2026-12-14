@@ -31,8 +31,11 @@ func New(u *view.Context, setLanguage func(string)) *Dialog {
 	names := languageOptions()
 	for i, name := range names {
 		code := languageCode(i)
-		d.rows = append(d.rows, <giode.Pressable content={func(ps giode.PressState) giode.Element { return <d.row name={name} code={code} ps={ps} /> }} />.
-			Label(name).OnClick(func(giode.ClickEvent) { d.choose(code) }))
+		d.rows = append(d.rows, <giode.Pressable
+			                        content={func(ps giode.PressState) giode.Element { return <d.row name={name} code={code} ps={ps} /> }}
+			                        label={name}
+			                        onClick={func(giode.ClickEvent) { d.choose(code) }}
+		                        />)
 	}
 	d.list = <giode.Scroll content={d.content} style={design.ScrollStyles} />
 	d.sheet = <modal.New open={&d.isOpen} title={design.Tr("Language")} body={func() giode.Element {

@@ -37,24 +37,26 @@ func (n *Panel) Layout(gtx layout.Context) layout.Dimensions {
 	}
 	head := <design.SectionTitle title={design.Tr("Nearby devices")}>{...trailing}</design.SectionTitle>
 	if len(peers) == 0 {
-		return <design.Card style={giode.Styles{Align: giode.AlignCenter, Gap: 6}}>
-			       {head}
-			       <design.Orb iconName="wifi" size={44} />
-			       <text style={design.Strong}>{design.Tr("Looking for devices on your network…")}</text>
-			       <text style={giode.Styles{FontFamily: design.FontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}}>{design.Tr("Open EasySend or LocalSend on the other device and connect both to the same Wi-Fi.")}</text>
-			       <box style={giode.Styles{Width: -1, Padding: giode.Inset{Top: 10}}}>
-				       <n.u.VPNNote />
-			       </box>
-		       </design.Card>.Layout(gtx)
+		view := <design.Card style={giode.Styles{Align: giode.AlignCenter, Gap: 6}}>
+			        {head}
+			        <design.Orb iconName="wifi" size={44} />
+			        <text style={design.Strong}>{design.Tr("Looking for devices on your network…")}</text>
+			        <text style={giode.Styles{FontFamily: design.FontText, FontSize: 13, Color: "theme.muted", TextAlign: giode.TextAlignCenter}}>{design.Tr("Open EasySend or LocalSend on the other device and connect both to the same Wi-Fi.")}</text>
+			        <box style={giode.Styles{Width: -1, Padding: giode.Inset{Top: 10}}}>
+				        <n.u.VPNNote />
+			        </box>
+		        </design.Card>
+		return view.Layout(gtx)
 	}
 	n.list.peers = peers
 	hint := design.Tr("Tap a device to send")
 	if len(n.u.Items) == 0 {
 		hint = design.Tr("Choose something to send, then tap a device")
 	}
-	return <design.Card style={giode.Styles{}}>
-		       {head}
-		       <text style={design.Muted}>{hint}</text>
-		       {n.list}
-	       </design.Card>.Layout(gtx)
+	view := <design.Card style={giode.Styles{}}>
+		        {head}
+		        <text style={design.Muted}>{hint}</text>
+		        {n.list}
+	        </design.Card>
+	return view.Layout(gtx)
 }

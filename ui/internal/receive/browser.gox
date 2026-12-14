@@ -23,9 +23,13 @@ type browserDropCard struct {
 
 func newBrowserDropCard(u *history.Actions) *browserDropCard {
 	c := &browserDropCard{u: u}
-	c.on = <design.NewSwitch label={design.Tr("Accept uploads from browsers")} st={giode.Styles{Color: "theme.text"}} />.OnChange(func(on bool) {
-		u.UpdateSettings(func(s *settings.Settings) { s.BrowserDrop = on })
-	})
+	c.on = <design.NewSwitch
+		       label={design.Tr("Accept uploads from browsers")}
+		       st={giode.Styles{Color: "theme.text"}}
+		       onChange={func(on bool) {
+			       u.UpdateSettings(func(s *settings.Settings) { s.BrowserDrop = on })
+		       }}
+	       />
 	c.where = <segmented>
 		          <option>{design.Tr("Same network")}</option>
 		          <option>{design.Tr("Internet")}</option>
@@ -69,5 +73,6 @@ func (c *browserDropCard) Layout(gtx layout.Context) layout.Dimensions {
 			</design.SideBySide>,
 		)
 	}
-	return <stack style={giode.Styles{Width: -1, Gap: 8}}>{...kids}</stack>.Layout(gtx)
+	view := <stack style={giode.Styles{Width: -1, Gap: 8}}>{...kids}</stack>
+	return view.Layout(gtx)
 }

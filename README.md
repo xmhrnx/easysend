@@ -42,7 +42,7 @@ scan a QR code to upload files and messages from their phone's browser.
 Needs Go 1.26+ and the [Giode CLI](https://github.com/xmhrnx/giode/tree/main/cli):
 
 ```bash
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.21-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.22-alpha.1
 ```
 
 ```bash
@@ -64,7 +64,8 @@ giode build macos dmg ios    # on a Mac with Xcode
 Use the Giode CLI to build and test so the compiler includes the `.gox` files.
 Generated Go files are temporary. Keep one UI component per GOX file and
 group related components in a folder, such as `ui/internal/send/device/`.
-Use tags for components, including custom ones like
+Put settings and event handlers on the opening tag. GOX rejects method
+chains after a tag. Use tags for custom components too, like
 `<design.Chip theme="theme.primary">{design.Tr("Peer-to-peer")}</design.Chip>`.
 Keep stateful controls on the owning screen so redraws preserve their state.
 
