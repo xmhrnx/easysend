@@ -44,5 +44,6 @@ fi
 {
   echo "GIODE_MACOS_STORE_PROFILE=$profile"
   echo "STORE_KEYCHAIN=$keychain"
+  echo "STORE_SIGNER=$fingerprint"
   echo "STORE_INSTALLER=$installer"
 } >> "$GITHUB_ENV"

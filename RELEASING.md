@@ -73,7 +73,11 @@ workflow writes `release.keystore` from the secret, which `android.keystore` in
 
 The sandbox build has network client and server access (nearby transfers,
 links, internet codes), the files and folders the user picks, and Downloads,
-where received files go by default.
+where received files go by default. The release job removes wildcard profile
+grants and the iOS app group from the Mac signature, checks both architectures
+and launches a locally signed copy in the sandbox for 12 seconds. An early
+exit blocks packaging. Before submitting for review, launch the processed
+TestFlight build on a Mac and confirm the window opens and a file transfers.
 
 ## App Store (iOS)
 

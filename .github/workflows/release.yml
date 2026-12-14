@@ -146,7 +146,7 @@ jobs:
         timeout-minutes: 8
         run: |
           giode build mas-app
-          codesign --verify --deep --strict --verbose=2 dist/macos/appstore/EasySend.app
+          python3 .github/scripts/sign-mac-store.py
       - name: Package the Mac App Store app
         if: env.BUILD_STORE == 'true'
         timeout-minutes: 3
