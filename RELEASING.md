@@ -7,7 +7,7 @@ every store upload gets a new one). The workflow builds every package and
 attaches them all to the release.
 
 Only publishing a release starts this build. Branch and tag pushes start no
-workflows. Deploy the website manually under **Actions → Website → Run workflow**.
+workflows. The manual **Build website** workflow produces a downloadable artifact only.
 Relay and Attach builds are also manual.
 
 The release workflow customizes the output of `giode ci`. If you regenerate it,

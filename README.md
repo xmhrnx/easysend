@@ -136,7 +136,7 @@ It builds and attaches the Linux, Windows, Android, macOS and iOS packages
 using the configured signing secrets. See [Releasing EasySend](RELEASING.md)
 for signing requirements and artifact recovery.
 
-Pushes start no workflows. To deploy the website, select **Actions → Website → Run workflow**.
+Pushes start no workflows. Run **Actions → Build website** to download the assembled site as a workflow artifact.
 
 ## Privacy
 
