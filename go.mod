@@ -8,7 +8,7 @@ require (
 	github.com/pion/webrtc/v4 v4.2.29
 	github.com/psanford/wormhole-william v1.0.8
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
-	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222103513-89cf79e36fe4
+	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e
 	github.com/xmhrnx/giode/v2 v2.0.22-alpha.1
 	golang.org/x/net v0.62.0
 	golang.org/x/sys v0.49.0

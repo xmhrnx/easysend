@@ -76,8 +76,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/wlynxg/anet v0.0.5 h1:J3VJGi1gvo0JwZ/P1/Yc/8p63SoW98B5dHkYDmpgvvU=
 github.com/wlynxg/anet v0.0.5/go.mod h1:eay5PRQr7fIVAMbTbchTnO9gG65Hg/uYGdc7mguHxoA=
-github.com/xmhrnx/giode/autoupdate v0.0.0-20261222103513-89cf79e36fe4 h1:5L13/URgqnqt3DUYffdujWas+XCtX06qXbCyla8cfOQ=
-github.com/xmhrnx/giode/autoupdate v0.0.0-20261222103513-89cf79e36fe4/go.mod h1:46yxfz8iuWjEBjSQmcAesZ0daehd9GUojoNSdgZrI+o=
+github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e h1:4xLmXc4GPV4L3+HgQ6gUncWXXAtLoFUldduWzKXfHO4=
+github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e/go.mod h1:46yxfz8iuWjEBjSQmcAesZ0daehd9GUojoNSdgZrI+o=
 github.com/xmhrnx/giode/v2 v2.0.22-alpha.1 h1:CLyFW8qHZGyQl71ocNab4lk2lgAFBywDGtnSsMaesMM=
 github.com/xmhrnx/giode/v2 v2.0.22-alpha.1/go.mod h1:ypAcyzJ2Bb/AkjqOfyZjdSbDbg6I47t0Zao68mxnQ5A=
 github.com/yuin/goldmark v1.4.13 h1:fVcFKWvrslecOb/tg+Cc05dkeYx540o0FuFt3nUVDoE=
