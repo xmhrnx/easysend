@@ -10,6 +10,10 @@ the files or text you transfer.
 This policy explains what EasySend does with data, on every platform it runs on
 (Windows, macOS, Linux, Android and iOS).
 
+## App updates
+
+The app checks GitHub for releases. GitHub receives your IP address and the name of the project. Direct installs download and install verified updates automatically, subject to system approval. Store copies only check for updates.
+
 ## What stays on your device
 
 - **Your settings and transfer history**: device name, preferences, favorite devices and the list of past

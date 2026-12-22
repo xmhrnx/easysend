@@ -7,6 +7,7 @@ import (
 	"context"
 	"easysend/assets"
 	"easysend/internal/engine"
+	"easysend/internal/selfupdate"
 	"easysend/internal/settings"
 	"easysend/locales"
 	"easysend/ui"
@@ -161,6 +162,7 @@ func main() {
 			}
 		},
 	})
+	defer selfupdate.Config().Start().Stop()
 	if err := app.Run(func() giode.Element { return u.View() }); err != nil {
 		log.Fatal(err)
 	}
