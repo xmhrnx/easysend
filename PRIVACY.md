@@ -12,7 +12,7 @@ This policy explains what EasySend does with data, on every platform it runs on
 
 ## App updates
 
-The app checks GitHub for releases. GitHub receives your IP address and the name of the project. Direct installs download and install verified updates automatically, subject to system approval. Store copies only check for updates.
+The app checks GitHub for releases. GitHub receives your IP address and the name of the project. You can turn off automatic checks in Settings. For direct installs, choose Download update to fetch the verified package, then Install update to install it. Store copies only check for updates.
 
 ## What stays on your device
 

@@ -1,6 +1,7 @@
 package preferences
 
 import (
+	"easysend/internal/selfupdate"
 	"easysend/ui/internal/design"
 	"easysend/ui/internal/preferences/section"
 	"github.com/xmhrnx/giode/v2"
@@ -12,5 +13,6 @@ func (s *Screen) aboutCard() giode.Element {
 			       <box style={giode.Styles{}} />
 		       </section.Row>
 		       <section.Row title={design.Tr("Privacy")} desc={design.Tr("No accounts, no ads, no tracking. The developer never sees what you send.")}>{s.privacy}</section.Row>
+		       {selfupdate.Updates.Panel()}
 	       </section.Card>
 }

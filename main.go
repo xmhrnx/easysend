@@ -162,8 +162,7 @@ func main() {
 			}
 		},
 	})
-	defer selfupdate.Config().Start().Stop()
-	if err := app.Run(func() giode.Element { return u.View() }); err != nil {
+	if err := selfupdate.Updates.Run(app, func() giode.Element { return u.View() }); err != nil {
 		log.Fatal(err)
 	}
 }
