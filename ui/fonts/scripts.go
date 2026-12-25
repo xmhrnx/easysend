@@ -42,8 +42,7 @@ func scriptFaces() ([]font.FontFace, error) {
 		{font.Bold, true},
 	}
 	// Each file is parsed once and its faces shared by every weight that
-	// uses it: parsing decodes every glyph, and a parse per weight held
-	// four copies of each CJK font (over 100 MB).
+	// uses it: a parse per weight held four copies of each font.
 	parsedFiles := map[*byte][]font.FontFace{}
 	parse := func(family string, data []byte) ([]font.FontFace, error) {
 		if p, ok := parsedFiles[&data[0]]; ok {

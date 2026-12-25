@@ -85,6 +85,7 @@ internal/webshare    browser download/upload pages, PIN, expiry
 internal/natmap      UPnP IGD port mapping for public browser links
 internal/transfer    transfer tracking and history
 internal/settings    preferences
+internal/memtrim     returns memory to the system when the app goes quiet
 internal/engine      runs the services, exposes state to the UI
 ui/                  GOX app shell and platform integration
 ui/internal/         screens, navigation, dialogs and shared components

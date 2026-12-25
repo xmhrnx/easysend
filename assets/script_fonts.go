@@ -4,7 +4,9 @@ import _ "embed"
 
 // Noto Sans faces for scripts Inter lacks (OFL, see fonts/NOTO-LICENSE.txt).
 // CJK faces are subset (GB2312 / JIS X 0208 / KS X 1001 + punctuation) and
-// Regular-only.
+// Regular-only. They have CFF outlines (.otf), which are decoded glyph by
+// glyph as text needs them; the outlines of a .ttf are all decoded when the
+// font loads, and stay in memory: three times the size for these.
 var (
 	//go:embed fonts/NotoSansGeorgian-Regular.ttf
 	NotoSansGeorgianRegular []byte
@@ -30,10 +32,10 @@ var (
 	NotoSansThaiRegular []byte
 	//go:embed fonts/NotoSansThai-Bold.ttf
 	NotoSansThaiBold []byte
-	//go:embed fonts/NotoSansSC-Regular.ttf
+	//go:embed fonts/NotoSansSC-Regular.otf
 	NotoSansSCRegular []byte
-	//go:embed fonts/NotoSansJP-Regular.ttf
+	//go:embed fonts/NotoSansJP-Regular.otf
 	NotoSansJPRegular []byte
-	//go:embed fonts/NotoSansKR-Regular.ttf
+	//go:embed fonts/NotoSansKR-Regular.otf
 	NotoSansKRRegular []byte
 )

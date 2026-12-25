@@ -7,6 +7,7 @@ import (
 	"context"
 	"easysend/assets"
 	"easysend/internal/engine"
+	"easysend/internal/memtrim"
 	"easysend/internal/selfupdate"
 	"easysend/internal/settings"
 	"easysend/locales"
@@ -141,6 +142,7 @@ func main() {
 			u = ui.New(app, eng)
 			u.SetupTray()
 			go u.KeepAliveWhileTransferring(stop)
+			go memtrim.Run(stop)
 			discovery.start()
 			// Phones notify only from the background, where no permission
 			// prompt can show: ask now, while EasySend is on screen. It
